@@ -2,6 +2,26 @@
 
 Blender's viewport navigation for three.js: middle-mouse orbit, pan and zoom, numpad views, Numpad 5 perspective/ortho swap, walk mode (Shift+F), view gizmo, plus Blender's grid, axes and mist.
 
+## Preview
+
+### Navigation
+
+Middle drag orbits, over the top too. Shift pans, Ctrl zooms, Ctrl+Shift dollies.
+
+![Orbiting, panning and zooming with the middle mouse button](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/navigation.webp)
+
+### Views
+
+The numpad and the view gizmo snap to the axis views, and Auto Perspective switches them to orthographic.
+
+![Snapping to axis views with the numpad and the view gizmo](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/views.webp)
+
+### Walk mode
+
+Shift+F, then mouselook and WASD. Left click keeps the new position, right click goes back.
+
+![Walking through the scene with Shift+F, the mouse and WASD](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/flywalk.webp)
+
 ## Install
 
 ```sh
