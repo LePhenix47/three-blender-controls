@@ -1,0 +1,188 @@
+/*
+  ? Styles for the built-in ViewGizmo and virtual cursor. Import once:
+  ? import "three-blender-controls/blender-controls.css";
+  ? Theme it by overriding the --bc-* variables, on .bc-gizmo or any ancestor.
+  ? --bc-viewport-color lives on :root, BlenderViewport.setBackgroundColor() keeps it in sync.
+*/
+
+/* * ─── Theme ─── */
+/* ? Every tweakable value. Override any of them on :root, .bc-gizmo or a wrapper. */
+:root {
+  --bc-viewport-color: #3f3f3f; /* ? Blender's viewport background, the gizmo fades toward it */
+
+  --bc-axis-x: #ff3653;
+  --bc-axis-y: #7ec211;
+  --bc-axis-z: #2c8fff;
+
+  --bc-gizmo-radius: 40px;
+  --bc-gizmo-top: 16px;
+  --bc-gizmo-left: 16px;
+  --bc-gizmo-backdrop: rgb(255 255 255 / 10%); /* ? Circle behind the gizmo on hover */
+  --bc-gizmo-label: rgb(0 0 0 / 90%);
+  --bc-gizmo-label-hover: #000; /* ? Labels while the pointer is over the gizmo */
+  --bc-gizmo-label-active: #fff; /* ? Label of the bubble under the pointer */
+  --bc-gizmo-negative-label: rgb(255 255 255 / 80%); /* ? "-X" labels, when they show */
+
+  --bc-cursor-z-index: 9999;
+  --bc-cursor-vector-height: 24px;
+  /* ? Point of the cursor that sits on the pointer. Top left suits arrows, a crosshair wants its center */
+  --bc-cursor-hotspot-x: 0px;
+  --bc-cursor-hotspot-y: 0px;
+  --bc-cursor-scale: 1; /* ? Grows around the hotspot, so the tip stays on the pointer */
+}
+
+/* * ─── View gizmo ─── */
+/* ? Ratios from Blender's `view3d_gizmo_navigate_type.cc`. */
+.bc-gizmo {
+  --_size: calc(var(--bc-gizmo-radius) * 2);
+  --_bubble-radius: calc(var(--bc-gizmo-radius) * 0.2);
+  --_axis-length: calc(var(--bc-gizmo-radius) - var(--_bubble-radius));
+  --_line-width: calc(var(--_size) / 40);
+  --_ring-width: calc(var(--_size) / 60);
+  --_label-color: var(--bc-gizmo-label);
+
+  position: absolute;
+  top: var(--bc-gizmo-top);
+  left: var(--bc-gizmo-left);
+  z-index: 10;
+  width: var(--_size);
+  height: var(--_size);
+  border-radius: 50%;
+  user-select: none;
+}
+
+.bc-gizmo__axis {
+  /* ? --_x/--_y/--_z come from ViewGizmo.ts. Screen Y points down, view Y points up. */
+  --_screen-x: calc(var(--_x, 0) * var(--_axis-length));
+  --_screen-y: calc(var(--_y, 0) * var(--_axis-length) * -1);
+  /* ? Fades toward the background as the axis points away (50% to 100%). */
+  --_faded-color: color-mix(in srgb, var(--_color) calc((var(--_z, 0) + 1) * 25% + 50%), var(--bc-viewport-color));
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: round(calc((var(--_z, 0) + 1) * 10));
+}
+
+.bc-gizmo__axis--x {
+  --_color: var(--bc-axis-x);
+}
+
+.bc-gizmo__axis--y {
+  --_color: var(--bc-axis-y);
+}
+
+.bc-gizmo__axis--z {
+  --_color: var(--bc-axis-z);
+}
+
+.bc-gizmo__line {
+  display: flex;
+  position: absolute;
+  top: calc(var(--_line-width) / -2);
+  left: 0;
+  width: hypot(var(--_screen-x), var(--_screen-y));
+  height: var(--_line-width);
+  background-color: var(--_faded-color);
+  transform-origin: left center;
+  rotate: atan2(var(--_screen-y), var(--_screen-x));
+  /* ? Lines of nearer axes overlap other bubbles, they must not swallow their clicks. */
+  pointer-events: none;
+}
+
+.bc-gizmo__line--negative {
+  display: none;
+}
+
+.bc-gizmo__bubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--_bubble-radius) * 2);
+  height: calc(var(--_bubble-radius) * 2);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--_faded-color);
+  color: var(--_label-color);
+  font-family: inherit;
+  font-size: calc(var(--_bubble-radius) * 1.25);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  translate: calc(var(--_screen-x) - 50%) calc(var(--_screen-y) - 50%);
+  scale: calc(1 + var(--_z, 0) * 0.08);
+}
+
+.bc-gizmo__bubble--negative {
+  background-color: color-mix(in srgb, var(--_faded-color) 25%, var(--bc-viewport-color));
+  box-shadow: inset 0 0 0 var(--_ring-width) var(--_faded-color);
+  color: transparent;
+}
+
+/* * ─── View gizmo states ─── */
+/* ? Everything above is the idle gizmo. Each block below is one state and everything it changes. */
+
+/* ? Pointer over the gizmo: backdrop circle shows, labels darken. */
+.bc-gizmo:hover {
+  --_label-color: var(--bc-gizmo-label-hover);
+
+  background-color: var(--bc-gizmo-backdrop);
+}
+
+/* ? Pointer over a bubble: brighter label, negative bubbles reveal their "-X" label. */
+.bc-gizmo__bubble:hover {
+  --_label-color: var(--bc-gizmo-label-active);
+}
+
+.bc-gizmo__bubble--negative:hover {
+  color: var(--bc-gizmo-negative-label);
+}
+
+/* ? Camera looks straight down an axis: negative lines show. */
+.bc-gizmo--aligned .bc-gizmo__line--negative {
+  display: flex;
+}
+
+/* ? Axis pointing at the camera: its negative bubble shows its label. */
+.bc-gizmo__axis--facing .bc-gizmo__bubble--negative {
+  color: var(--bc-gizmo-negative-label);
+}
+
+/* ? Axis pointing away from the camera: its bubble hides behind the facing one. */
+.bc-gizmo__axis--behind .bc-gizmo__bubble {
+  opacity: 0;
+}
+
+/* * ─── Virtual cursor ─── */
+/* ? Stands in for the OS cursor that pointer lock hides, positioned by DomVirtualCursor.ts. */
+.bc-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--bc-cursor-z-index);
+  pointer-events: none;
+  /* ? --bc-cursor-x/y come from the JS. Shifting back by the hotspot puts that point on the pointer. */
+  translate:
+    calc(var(--bc-cursor-x, 0px) - var(--bc-cursor-hotspot-x))
+    calc(var(--bc-cursor-y, 0px) - var(--bc-cursor-hotspot-y));
+  /* ? Pivot for scale (and any rotate you add), so transforms keep the hotspot in place. */
+  transform-origin: var(--bc-cursor-hotspot-x) var(--bc-cursor-hotspot-y);
+  scale: var(--bc-cursor-scale);
+}
+
+/* ? Windows' cursor is a 12x19 bitmap: natural size, no smoothing, like the real one. */
+.bc-cursor--pixelated {
+  image-rendering: pixelated;
+}
+
+.bc-cursor--vector {
+  height: var(--bc-cursor-vector-height);
+}
+
+.bc-cursor[hidden] {
+  display: none;
+}

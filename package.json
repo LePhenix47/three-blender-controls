@@ -1,0 +1,59 @@
+{
+  "name": "three-blender-controls",
+  "version": "0.1.0",
+  "description": "Blender's viewport navigation for three.js: middle-mouse orbit, pan and zoom, numpad views, walk mode, view gizmo, grid and axes.",
+  "keywords": [
+    "three",
+    "threejs",
+    "blender",
+    "controls",
+    "orbit",
+    "viewport",
+    "gizmo",
+    "navigation"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./blender-controls.css": "./dist/blender-controls.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "bun run bun.build.ts && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "prepublishOnly": "bun run typecheck && bun test && bun run build",
+    "release:patch": "bun pm version patch && git push --follow-tags",
+    "release:minor": "bun pm version minor && git push --follow-tags",
+    "release:major": "bun pm version major && git push --follow-tags"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LePhenix47/three-blender-controls.git"
+  },
+  "homepage": "https://github.com/LePhenix47/three-blender-controls#readme",
+  "bugs": {
+    "url": "https://github.com/LePhenix47/three-blender-controls/issues"
+  },
+  "author": "Younes LAHOUITI",
+  "license": "ISC",
+  "peerDependencies": {
+    "three": ">=0.186.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/three": "0.186.0",
+    "three": "0.186.1",
+    "typescript": "^7"
+  }
+}
