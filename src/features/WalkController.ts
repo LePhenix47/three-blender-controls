@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type KeyBindings from "../KeyBindings";
+import { matchUpToView } from "../utils";
 import PointerLockFeature from "./PointerLockFeature";
 
 type WalkHost = {
@@ -182,7 +183,8 @@ class WalkController extends PointerLockFeature {
     if (!this.keepWalkedPosition) {
       this.camera.position.copy(this.preWalkPosition);
       this.camera.quaternion.copy(this.preWalkQuaternion);
-      this.matchUpToCamera();
+      // ? `lookAt` in the update below must keep the restored view, upside down included.
+      matchUpToView(this.camera, this.host.worldUp);
       this.host.update();
       this.host.onWalkEnd(false);
       return;
@@ -195,14 +197,9 @@ class WalkController extends PointerLockFeature {
     this.host.target
       .copy(this.camera.position)
       .addScaledVector(forward, this.preWalkDistance);
-    this.matchUpToCamera();
+    matchUpToView(this.camera, this.host.worldUp);
     this.host.update();
     this.host.onWalkEnd(true);
-  }
-
-  /** OrbitControls aims the camera with `lookAt`, which levels it to `up`: `up` follows the camera so the walk's roll stays. */
-  private matchUpToCamera(): void {
-    this.camera.up.set(0, 1, 0).applyQuaternion(this.camera.quaternion);
   }
 
   /** Moves the camera with the held movement keys, call it every frame while `isActive`. */

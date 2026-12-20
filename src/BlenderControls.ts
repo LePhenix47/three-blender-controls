@@ -21,7 +21,7 @@ import type {
   ViewGizmoHandle,
   VirtualCursorHandle,
 } from "./types";
-import { AXIS_ALIGNED_THRESHOLD } from "./utils";
+import { AXIS_ALIGNED_THRESHOLD, matchUpToView } from "./utils";
 
 /** Everything the features read while running. Change any value live, e.g. `controls.settings.walk.speed = 8`. */
 export type BlenderControlsSettings = {
@@ -285,8 +285,8 @@ class BlenderControls extends OrbitControls {
     object.position.copy(target).add(offset);
     object.quaternion.premultiply(rotation);
 
-    // ? OrbitControls aims the camera with `lookAt`, which levels it to `up`: `up` follows the camera instead.
-    object.up.set(0, 1, 0).applyQuaternion(object.quaternion);
+    // ? OrbitControls aims the camera with `lookAt`, which levels it to `up`: `up` has to follow upside-down views.
+    matchUpToView(object, this.worldUp);
     this.update();
   }
 
