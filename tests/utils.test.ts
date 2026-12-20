@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { wrapValue } from "./utils";
+import { wrapValue } from "../src/utils";
 
 describe("wrapValue", () => {
   test("keeps values already in range", () => {

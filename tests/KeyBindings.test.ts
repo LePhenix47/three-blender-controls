@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { DEFAULT_BINDINGS, isBlenderAction } from "./KeyBindings";
+import { DEFAULT_BINDINGS, isBlenderAction } from "../src/KeyBindings";
 
 describe("isBlenderAction", () => {
   test("accepts every default action", () => {
