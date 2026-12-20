@@ -62,23 +62,21 @@ export function wrapValue(value: number, max: number): number {
   return ((value % max) + max) % max;
 }
 
-/** Builds an element from an HTML template literal, e.g. `htmlToElement<HTMLDivElement>(`<div class="a"></div>`)`. */
+/**
+ * Builds an element from the lib's own markup, e.g. `htmlToElement<HTMLDivElement>(`<div class="a"></div>`)`.
+ * Only for fixed markup written in the lib: never pass user text, set it as a property afterwards.
+ */
 export function htmlToElement<T extends Element>(html: string): T {
   // ? A <template>'s content is inert: nothing loads or runs while parsing, and parsed <script>s never run.
+  // ? No `setHTML()`: its default sanitizer drops elements the lib needs (Firefox removed the cursor's <img>),
+  // ? and with fixed markup there's nothing to sanitize.
   const template: HTMLTemplateElement = document.createElement("template");
-  const trimmedHtml: string = html.trim();
+  template.innerHTML = html.trim();
 
-  // ? Safeguard only: `setHTML()` also strips inline handlers (`onerror=...`) and `javascript:` URLs.
-  // * Without it (Safari), inline handlers still fire once the element is in the page, so never pass user text.
-  // ? Optional on purpose: the Sanitizer API isn't everywhere yet (no Safari), nor in every TS DOM lib version.
-  const target: { innerHTML: string; setHTML?(html: string): void } = template;
-  if (target.setHTML) {
-    target.setHTML(trimmedHtml);
-  } else {
-    target.innerHTML = trimmedHtml;
-  }
+  const element: Element | null = template.content.firstElementChild;
+  if (!element) throw new Error(`htmlToElement: the markup produced no element:\n${html}`);
 
-  return template.content.firstElementChild as T;
+  return element as T;
 }
 
 /** Fast start, soft landing. Same curve as GSAP's `power2.out`. */
