@@ -1,12 +1,12 @@
 # three-blender-controls
 
-Blender's viewport navigation for three.js: middle-mouse orbit, pan and zoom, numpad views, Numpad 5 perspective/ortho swap, walk mode (Shift+F), view gizmo, plus Blender's grid, axes and mist.
+Blender's viewport navigation for three.js: middle-mouse orbit, pan and zoom, numpad views, `Numpad 5` perspective/ortho swap, walk mode (`Shift` + `F`), view gizmo, plus Blender's grid, axes and mist.
 
 ## Preview
 
 ### Navigation
 
-Middle drag orbits, over the top too. Shift pans, Ctrl zooms, Ctrl+Shift dollies.
+Middle drag orbits, over the top too. `Shift` pans, `Ctrl` zooms, `Ctrl` + `Shift` dollies.
 
 ![Orbiting, panning and zooming with the middle mouse button](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/navigation.webp)
 
@@ -18,7 +18,7 @@ The numpad and the view gizmo snap to the axis views, and Auto Perspective switc
 
 ### Walk mode
 
-Shift+F, then mouselook and WASD. Left click keeps the new position, right click goes back.
+`Shift` + `F`, then mouselook and `W` `A` `S` `D`. Left click keeps the new position, right click goes back.
 
 ![Walking through the scene with Shift+F, the mouse and WASD](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/flywalk.webp)
 
@@ -46,7 +46,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-Render with `controls.camera`, not your own camera. Numpad 5 and the axis views swap between a perspective and an orthographic camera, and `controls.camera` is always the active one. On resize, update your perspective camera's `aspect` as usual. The ortho camera follows it.
+Render with `controls.camera`, not your own camera. `Numpad 5` and the axis views swap between a perspective and an orthographic camera, and `controls.camera` is always the active one. On resize, update your perspective camera's `aspect` as usual. The ortho camera follows it.
 
 The CSS styles the view gizmo and the cursor shown during drags. Without it, both appear unstyled.
 
@@ -55,16 +55,16 @@ The CSS styles the view gizmo and the cursor shown during drags. Without it, bot
 | Input | Action |
 | --- | --- |
 | Middle drag | Orbit, over the top too |
-| Shift + middle drag | Pan |
-| Ctrl + middle drag | Zoom |
-| Ctrl + Shift + middle drag | Dolly |
+| `Shift` + middle drag | Pan |
+| `Ctrl` + middle drag | Zoom |
+| `Ctrl` + `Shift` + middle drag | Dolly |
 | Wheel | Zoom |
-| Numpad 1 / 3 / 7, Shift for the opposite side | Front / right / top view |
-| Numpad 4 / 6 / 8 / 2 | Orbit left / right / up / down by 15° (`settings.snap.orbitStepDeg`) |
-| Numpad 5 | Perspective / orthographic |
-| Shift + F | Walk mode: WASD, Numpad + / − for speed, left click keeps, right click cancels |
+| `Numpad 1` / `Numpad 3` / `Numpad 7`, `Shift` for the opposite side | Front / right / top view |
+| `Numpad 4` / `Numpad 6` / `Numpad 8` / `Numpad 2` | Orbit left / right / up / down by 15° (`settings.snap.orbitStepDeg`) |
+| `Numpad 5` | Perspective / orthographic |
+| `Shift` + `F` | Walk mode: `W` `A` `S` `D`, `Numpad +` / `Numpad −` for speed, left click keeps, right click cancels |
 
-The opposite views use Shift instead of Blender's Ctrl: in Firefox, Ctrl + numpad digits switch tabs.
+The opposite views use `Shift` instead of Blender's `Ctrl`: in Firefox, `Ctrl` + numpad digits switch tabs.
 
 Every binding can be changed with `setBinding`, `setBindings` and `captureNextCombo`.
 
