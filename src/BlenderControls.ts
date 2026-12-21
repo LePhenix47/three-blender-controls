@@ -13,6 +13,7 @@ import ProjectionSwitcher from "./features/ProjectionSwitcher";
 import type { ProjectionCameras } from "./features/ProjectionSwitcher";
 import WalkController from "./features/WalkController";
 import type { WalkSettings } from "./features/WalkController";
+import TouchOrbitWatcher from "./features/TouchOrbitWatcher";
 import KeyBindings from "./KeyBindings";
 import type { BlenderAction, Bindings } from "./KeyBindings";
 import type {
@@ -105,6 +106,7 @@ class BlenderControls extends OrbitControls {
 
   private readonly axisViewSnapper: AxisViewSnapper;
   private readonly middleDragNavigator: MiddleDragNavigator;
+  private readonly touchOrbitWatcher: TouchOrbitWatcher;
   private readonly walkController: WalkController;
   private readonly projectionSwitcher: ProjectionSwitcher | null;
 
@@ -196,6 +198,7 @@ class BlenderControls extends OrbitControls {
       this.cursorSwitch,
       settings.drag,
     );
+    this.touchOrbitWatcher = new TouchOrbitWatcher(this);
     this.walkController = new WalkController(this, keyBindings, settings.walk);
     this.projectionSwitcher = BlenderControls.createProjectionSwitcher(
       object,
@@ -358,6 +361,7 @@ class BlenderControls extends OrbitControls {
     this.object.up.copy(this.worldUp);
     this.axisViewSnapper.destroy();
     this.middleDragNavigator.destroy();
+    this.touchOrbitWatcher.destroy();
     this.walkController.destroy();
     this.keyBindings.dispose();
     this.cursorSwitch.destroy();
