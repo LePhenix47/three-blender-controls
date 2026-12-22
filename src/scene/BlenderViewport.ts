@@ -26,7 +26,8 @@ export type BlenderViewportOptions = Partial<{
   axesLift: number;
   grid: BlenderGridOptions;
   axes: BlenderAxesOptions;
-  fog: BlenderFogOptions;
+  /** `false` leaves `scene.fog` alone, e.g. when the app owns its fog. */
+  fog: BlenderFogOptions | false;
 }>;
 
 /**
@@ -43,7 +44,8 @@ class BlenderViewport {
 
   public readonly grid: BlenderGrid;
   public readonly axes: BlenderAxes;
-  public readonly fog: BlenderFog;
+  /** `null` when the `fog` option was `false`. */
+  public readonly fog: BlenderFog | null;
 
   private readonly scene: THREE.Scene;
   private readonly controls: BlenderControls;
@@ -72,11 +74,10 @@ class BlenderViewport {
 
     this.grid = new BlenderGrid(grid);
     this.axes = new BlenderAxes(axes);
-    // ? Blender's mist takes the world color, so the fog matches the background unless told otherwise.
-    this.fog = new BlenderFog({ ...fog, color: fog?.color ?? backgroundColor });
+    this.fog = BlenderViewport.createFog(fog, backgroundColor);
 
     this.scene.add(this.grid, this.axes);
-    this.scene.fog = this.fog;
+    if (this.fog) this.scene.fog = this.fog;
     this.setBackgroundColor(backgroundColor);
     this.setPosition({ x: 0, y: 0, z: 0 });
 
@@ -107,10 +108,20 @@ class BlenderViewport {
     this.controls.removeEventListener("update", this.onControlsUpdate);
 
     this.scene.remove(this.grid, this.axes);
-    if (this.scene.fog === this.fog) this.scene.fog = null;
+    if (this.fog && this.scene.fog === this.fog) this.scene.fog = null;
 
     this.grid.dispose();
     this.axes.dispose();
+  }
+
+  /** `null` for `fog: false`. Blender's mist takes the world color, so the fog matches the background unless told otherwise. */
+  private static createFog(
+    fog: BlenderFogOptions | false = {},
+    backgroundColor: string,
+  ): BlenderFog | null {
+    if (fog === false) return null;
+
+    return new BlenderFog({ ...fog, color: fog.color ?? backgroundColor });
   }
 
   /** Feeds the axes' fade the camera as this frame left it. */
