@@ -1,6 +1,6 @@
 {
   "name": "three-blender-controls",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Blender's viewport navigation for three.js: middle-mouse orbit, pan and zoom, numpad views, walk mode, view gizmo, grid and axes.",
   "keywords": [
     "three",
