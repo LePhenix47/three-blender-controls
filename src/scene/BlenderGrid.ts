@@ -52,8 +52,12 @@ class BlenderGrid extends THREE.Group {
     this.bigGrid = new THREE.GridHelper(size, size / bigCellSize, colorBig, colorBig);
     // * Keeps the small grid from hiding the big one
     this.bigGrid.renderOrder = 0.5;
-    BlenderGrid.addOrthoClipFade(this.smallGrid);
-    BlenderGrid.addOrthoClipFade(this.bigGrid);
+    for (const grid of [this.smallGrid, this.bigGrid]) {
+      BlenderGrid.addOrthoClipFade(grid);
+      // ? Objects still hide the grid, but the grid doesn't hide anything: the axes lying on its
+      // ? center lines would z-fight it far from the camera, where a small lift stops winning.
+      grid.material.depthWrite = false;
+    }
 
     this.add(this.smallGrid, this.bigGrid);
   }
