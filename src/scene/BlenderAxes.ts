@@ -11,6 +11,11 @@ export type BlenderAxesOptions = Partial<{
   lineLength: number;
   /** Fade distance as a multiple of the orbit distance, so the fade looks the same at any zoom. */
   fadeDistanceMultiplier: number;
+  /**
+   * `true` hides the axes behind objects, like Blender. `false` draws them over everything.
+   * Change it later with `axes.material.depthTest`.
+   */
+  depthTest: boolean;
 }>;
 
 type BlenderAxesUniforms = {
@@ -39,6 +44,7 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       lineLength: 10_000,
       // ? Blender's grid rescales with zoom, a fixed fade distance would sit past the horizon up close.
       fadeDistanceMultiplier: 15,
+      depthTest: true,
     },
   } as const;
 
@@ -64,6 +70,7 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       colorZ,
       lineLength,
       fadeDistanceMultiplier,
+      depthTest,
     } = { ...BlenderAxes.CONFIG.defaults, ...options };
 
     super(
@@ -72,6 +79,7 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     );
 
     this.fadeDistanceMultiplier = fadeDistanceMultiplier;
+    this.material.depthTest = depthTest;
     // * Drawn after the grid regardless of distance, so its small offset from the grid
     // * doesn't have to survive depth precision loss far from the camera.
     this.renderOrder = 1;
@@ -125,7 +133,6 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       vertexColors: true,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
       toneMapped: false,
     });
   }
