@@ -220,6 +220,15 @@ class BlenderControls extends OrbitControls {
   }
 
   /**
+   * Replaces the built-in cursor, same values as the `virtualCursor` option: `false` turns it off,
+   * `true` brings back the OS-looking one, `{ src }` or `{ element }` swap it. Attached cursors
+   * (`attachCursor`) still win over it.
+   */
+  public setVirtualCursor(option: VirtualCursorOption): void {
+    this.cursorSwitch.setBuiltIn(option);
+  }
+
+  /**
    * Swaps the built-in cursor's image, same values as the `virtualCursor` option's `src`.
    * `undefined` goes back to the OS-looking one. Attached cursors (`attachCursor`) pick their own image.
    */

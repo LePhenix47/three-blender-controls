@@ -86,6 +86,11 @@ class ViewGizmo implements ViewGizmoHandle {
     this.root.classList.toggle("bc-gizmo--aligned", this.facingId !== null);
   }
 
+  /** Moves the gizmo into `container`, which should be positioned (`relative`, `absolute`...). */
+  public setContainer(container: HTMLElement): void {
+    container.append(this.root);
+  }
+
   public dispose(): void {
     this.controls.attachViewGizmo(null);
     this.abortController.abort();

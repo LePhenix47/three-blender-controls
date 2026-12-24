@@ -42,7 +42,8 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     },
   } as const;
 
-  private readonly fadeDistanceMultiplier: number;
+  /** Fade distance as a multiple of the orbit distance, read on every `update()`. */
+  public fadeDistanceMultiplier: number;
 
   private get uniforms(): BlenderAxesUniforms {
     return this.material.uniforms as BlenderAxesUniforms;

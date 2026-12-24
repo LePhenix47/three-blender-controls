@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type BlenderControls from "../BlenderControls";
 import type { SideViewAxis } from "../types";
@@ -39,8 +39,30 @@ class BlenderViewport {
     defaults: { gridLift: 0.01, axesLift: 0.02 },
   } as const;
 
-  public gridLift: number;
-  public axesLift: number;
+  private gridLiftValue: number;
+  private axesLiftValue: number;
+  // ? Last `setPosition` point, so a lift change can move the grid or axes right away.
+  private readonly origin = new THREE.Vector3();
+
+  /** How far the grid sits above `setPosition`'s height. Applies right away. */
+  public get gridLift(): number {
+    return this.gridLiftValue;
+  }
+
+  public set gridLift(lift: number) {
+    this.gridLiftValue = lift;
+    this.setPosition(this.origin);
+  }
+
+  /** How far the axes sit above `setPosition`'s height. Applies right away. */
+  public get axesLift(): number {
+    return this.axesLiftValue;
+  }
+
+  public set axesLift(lift: number) {
+    this.axesLiftValue = lift;
+    this.setPosition(this.origin);
+  }
 
   public readonly grid: BlenderGrid;
   public readonly axes: BlenderAxes;
@@ -65,8 +87,9 @@ class BlenderViewport {
       fog,
     } = options;
 
-    this.gridLift = gridLift;
-    this.axesLift = axesLift;
+    // ? Backing fields: the setters move the grid and axes, which don't exist yet.
+    this.gridLiftValue = gridLift;
+    this.axesLiftValue = axesLift;
 
     this.scene = scene;
     this.controls = controls;
@@ -96,10 +119,11 @@ class BlenderViewport {
 
   /** Moves the grid and axes origin, e.g. onto a floor. */
   public setPosition({ x, y, z }: THREE.Vector3Like): void {
-    const { gridLift, axesLift } = this;
+    const { gridLiftValue, axesLiftValue } = this;
 
-    this.grid.position.set(x, y + gridLift, z);
-    this.axes.position.set(x, y + axesLift, z);
+    this.origin.set(x, y, z);
+    this.grid.position.set(x, y + gridLiftValue, z);
+    this.axes.position.set(x, y + axesLiftValue, z);
   }
 
 

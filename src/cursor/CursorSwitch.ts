@@ -19,7 +19,7 @@ export type VirtualCursorOption =
 class CursorSwitch {
   private attachedHandle: VirtualCursorHandle | null = null;
   private builtIn: DomVirtualCursor | null = null;
-  private readonly isBuiltInEnabled: boolean;
+  private isBuiltInEnabled: boolean;
   // ? Kept so the built-in, created lazily, starts with the latest image or element.
   private builtInContent: DomCursorContent;
 
@@ -40,6 +40,14 @@ class CursorSwitch {
     this.builtIn?.destroy();
     this.builtIn = null;
     this.attachedHandle = handle;
+  }
+
+  /** Replaces the built-in cursor, same values as the constructor's option. Created again on next use. */
+  public setBuiltIn(option: VirtualCursorOption): void {
+    this.isBuiltInEnabled = option !== false;
+    this.builtInContent = CursorSwitch.toContent(option);
+    this.builtIn?.destroy();
+    this.builtIn = null;
   }
 
   /** Swaps the built-in cursor's image, `undefined` goes back to the OS-looking one. */
