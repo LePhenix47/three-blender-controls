@@ -45,6 +45,8 @@
   top: var(--bc-gizmo-top);
   left: var(--bc-gizmo-left);
   z-index: 10;
+  /* ? Keeps the axes' own z-index inside the gizmo, even if an app resets its z-index to auto */
+  isolation: isolate;
   width: var(--_size);
   height: var(--_size);
   border-radius: 50%;
