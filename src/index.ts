@@ -40,7 +40,7 @@ export type {
 export { default as BlenderGrid } from "./scene/BlenderGrid";
 export type { BlenderGridOptions } from "./scene/BlenderGrid";
 export { default as BlenderAxes } from "./scene/BlenderAxes";
-export type { BlenderAxesOptions } from "./scene/BlenderAxes";
+export type { AxisName, BlenderAxesOptions } from "./scene/BlenderAxes";
 
 export { default as BlenderFog } from "./scene/BlenderFog";
 export type { BlenderFogOptions, FogFalloff } from "./scene/BlenderFog";

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import type { SideViewAxis } from "../types";
+
+export type AxisName = "x" | "y" | "z";
 import { fragmentShader, vertexShader } from "./shaders/blender-axes";
 
 export type BlenderAxesOptions = Partial<{
@@ -16,6 +18,8 @@ export type BlenderAxesOptions = Partial<{
    * Change it later with `axes.material.depthTest`.
    */
   depthTest: boolean;
+  /** Axes to draw, all 3 by default. Change it later with `setAxisVisible`. */
+  visibleAxes: Partial<Record<AxisName, boolean>>;
 }>;
 
 type BlenderAxesUniforms = {
@@ -45,6 +49,7 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       // ? Blender's grid rescales with zoom, a fixed fade distance would sit past the horizon up close.
       fadeDistanceMultiplier: 15,
       depthTest: true,
+      visibleAxes: { x: true, y: true, z: true },
     },
   } as const;
 
@@ -71,6 +76,7 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       lineLength,
       fadeDistanceMultiplier,
       depthTest,
+      visibleAxes,
     } = { ...BlenderAxes.CONFIG.defaults, ...options };
 
     super(
@@ -80,6 +86,9 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
 
     this.fadeDistanceMultiplier = fadeDistanceMultiplier;
     this.material.depthTest = depthTest;
+    for (const [axis, isVisible] of Object.entries(visibleAxes) as [AxisName, boolean][]) {
+      this.setAxisVisible(axis, isVisible);
+    }
     // * Drawn after the grid regardless of distance, so its small offset from the grid
     // * doesn't have to survive depth precision loss far from the camera.
     this.renderOrder = 1;
@@ -110,11 +119,14 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     ]);
     // ? 1 = floor line fade, -1 = vertical line fade (grazing term flipped in the shader).
     const fade = new Float32Array([1, 1, 1, 1, -1, -1]);
+    // ? 1 = drawn, 0 = hidden, per vertex like the color so `setAxisVisible` can flip one line.
+    const visibility = new Float32Array(6).fill(1);
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     geometry.setAttribute("fade", new THREE.BufferAttribute(fade, 1));
+    geometry.setAttribute("visibility", new THREE.BufferAttribute(visibility, 1));
 
     return geometry;
   }
@@ -137,8 +149,19 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     });
   }
 
+  /** Shows or hides one axis line, like Blender's X / Y / Z overlay checkboxes. */
+  public setAxisVisible(axis: AxisName, isVisible: boolean): void {
+    const vertexOffset: AxisVertexOffset = AxisVertexOffset[axis];
+    const visibilityAttribute = this.geometry.getAttribute("visibility") as THREE.BufferAttribute;
+    const value: number = isVisible ? 1 : 0;
+
+    visibilityAttribute.setX(vertexOffset, value);
+    visibilityAttribute.setX(vertexOffset + 1, value);
+    visibilityAttribute.needsUpdate = true;
+  }
+
   /** Recolors one axis line. */
-  public setAxisColor(axis: "x" | "y" | "z", hex: string): void {
+  public setAxisColor(axis: AxisName, hex: string): void {
     const vertexOffset: AxisVertexOffset = AxisVertexOffset[axis];
     const { r, g, b } = BlenderAxes.toDisplayColor(hex);
     const colorAttribute = this.geometry.getAttribute("color") as THREE.BufferAttribute;

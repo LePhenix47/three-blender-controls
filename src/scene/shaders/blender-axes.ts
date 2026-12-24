@@ -2,10 +2,12 @@
 
 export const vertexShader = /* glsl */ `
 attribute float fade;
+attribute float visibility;
 
 varying vec3 vColor;
 varying vec3 vWorldPosition;
 varying float vFade;
+varying float vVisibility;
 
 void main() {
     vec4 modelPosition = modelMatrix * vec4(position, 1.0);
@@ -14,6 +16,7 @@ void main() {
     vColor = color;
     vWorldPosition = modelPosition.xyz;
     vFade = fade;
+    vVisibility = visibility;
 }
 `;
 
@@ -58,8 +61,12 @@ uniform bool uIsSideView;
 varying vec3 vColor;
 varying vec3 vWorldPosition;
 varying float vFade;
+varying float vVisibility;
 
 void main() {
+    // ? Both vertices of a line share the value, so it's exactly 0 or 1 here.
+    if (vVisibility < 0.5) discard;
+
     float alpha = 1.0;
 
     // ? A side view looks at the floor edge-on, which the grazing fade would erase entirely.
