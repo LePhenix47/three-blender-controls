@@ -21,10 +21,24 @@ export type ViewGizmoOptions = Partial<{
  * variables, `blender-controls.css` draws it. Clicking a bubble snaps the controls to that view.
  */
 class ViewGizmo implements ViewGizmoHandle {
+  public static readonly CONFIG = {
+    // ? 3 decimals is under 0.02px of error on the default 32px axis, more is invisible noise in the DOM.
+    cssDecimals: 3,
+  } as const;
+
   private readonly root: HTMLDivElement;
   private readonly axisElements = new Map<GizmoAxisId, HTMLElement>();
   private readonly abortController = new AbortController();
   private facingId: GizmoAxisId | null = null;
+
+  /** Rounds `value` to `CONFIG.cssDecimals` for a CSS variable, e.g. `0.999569` → `"1"`. */
+  private static toCssNumber(value: number): string {
+    const { cssDecimals } = ViewGizmo.CONFIG;
+    // ? Back to a number so `toFixed`'s trailing zeros go away ("1.000" → 1), and -0 prints as "0".
+    const rounded: number = Number(value.toFixed(cssDecimals));
+
+    return rounded.toString();
+  }
 
   /** One axis: its line and its clickable bubble, the negative ones hollow. */
   private static renderAxis({ id, axis, isPositive }: GizmoAxis): string {
@@ -74,9 +88,9 @@ class ViewGizmo implements ViewGizmoHandle {
       if (!element) continue;
 
       const { style, classList } = element;
-      style.setProperty("--_x", `${x}`);
-      style.setProperty("--_y", `${y}`);
-      style.setProperty("--_z", `${z}`);
+      style.setProperty("--_x", ViewGizmo.toCssNumber(x));
+      style.setProperty("--_y", ViewGizmo.toCssNumber(y));
+      style.setProperty("--_z", ViewGizmo.toCssNumber(z));
       classList.toggle("bc-gizmo__axis--facing", isFacing);
       classList.toggle("bc-gizmo__axis--behind", isBehind);
 
