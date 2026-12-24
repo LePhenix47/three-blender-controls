@@ -33,12 +33,14 @@ npm install three-blender-controls three
 ## Setup
 
 ```ts
-import { BlenderControls, BlenderViewport } from "three-blender-controls";
+import { BlenderControls, BlenderViewport, ViewGizmo } from "three-blender-controls";
 import "three-blender-controls/blender-controls.css";
 
 const controls = new BlenderControls(camera, renderer.domElement);
 // Optional: Blender's background, grid, axes and mist.
 new BlenderViewport({ scene, controls, renderer });
+// Optional: the view gizmo, clicking an axis snaps to its view.
+new ViewGizmo(controls);
 
 renderer.setAnimationLoop(() => {
   controls.update();
@@ -63,6 +65,8 @@ The CSS styles the view gizmo and the cursor shown during drags. Without it, bot
 | `Numpad 4` / `Numpad 6` / `Numpad 8` / `Numpad 2` | Orbit left / right / up / down by 15° (`settings.snap.orbitStepDeg`) |
 | `Numpad 5` | Perspective / orthographic |
 | `Shift` + `F` | Walk mode: `W` `A` `S` `D`, `Numpad +` / `Numpad −` for speed, left click keeps, right click cancels |
+| One-finger drag (touch) | Orbit |
+| Two-finger pinch / drag (touch) | Zoom / pan |
 
 The opposite views use `Shift` instead of Blender's `Ctrl`: in Firefox, `Ctrl` + numpad digits switch tabs.
 
@@ -83,7 +87,28 @@ new BlenderControls(camera, domElement, {
 });
 ```
 
-All settings stay live through `controls.settings`. The look is themed with the `--bc-*` CSS variables listed at the top of `blender-controls.css`.
+```ts
+new BlenderViewport({ scene, controls, renderer }, {
+  backgroundColor: "#3f3f3f", // defaults to the --bc-viewport-color CSS variable
+  grid: { colorSmall: "#5a5a5a", colorBig: "#9a9a9a" },
+  axes: { colorX: "#ff3653" },
+  fog: { start: 5, depth: 100, falloff: "quadratic" }, // false leaves scene.fog alone
+});
+
+new ViewGizmo(controls, { container: myPositionedElement }); // defaults to document.body
+```
+
+The look is themed with the `--bc-*` CSS variables listed at the top of `blender-controls.css`.
+
+## Changing things later
+
+- `controls.settings`: every `snap`, `walk`, `drag` and `autoPerspective` value, read live.
+- `controls.setVirtualCursor(option)` takes the same values as `virtualCursor`. `setCursorImage(src)` only swaps the image.
+- `controls.setPerspective(isPerspective)` and `controls.snapToView(view)` do the same as `Numpad 5` and the axis views.
+- `viewport.grid.setSmallColor` / `setBigColor`, `viewport.axes.setAxisColor(axis, hex)`, `viewport.axes.fadeDistanceMultiplier`.
+- `viewport.fog.setStart` / `setDepth` / `setFalloff`, plus `fog.color`.
+- `viewport.setBackgroundColor`, `viewport.setPosition`, `viewport.gridLift` / `axesLift`.
+- `gizmo.setContainer(element)` moves the gizmo.
 
 ## Events
 
