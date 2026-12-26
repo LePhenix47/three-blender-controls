@@ -316,16 +316,11 @@ class BlenderControls extends OrbitControls {
   public onOrbitStart(): void {
     // ? The drag takes over the camera, a snap still turning would fight it.
     this.axisViewSnapper.cancel();
+    // ? Only a snapped view counts, like Blender: an ortho view orbited close to an axis by hand stays ortho.
+    const wasOnSnappedView: boolean = this.isOnSnappedView;
     this.isOnSnappedView = false;
     this.orbitYawSign = this.object.up.dot(this.worldUp) < 0 ? -1 : 1;
-    if (!this.settings.autoPerspective) return;
-
-    const { x, y, z } = this.object.getWorldDirection(this.viewDirection);
-    if (
-      Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < AXIS_ALIGNED_THRESHOLD
-    ) {
-      return;
-    }
+    if (!this.settings.autoPerspective || !wasOnSnappedView) return;
 
     this.requestProjection(true);
   }
