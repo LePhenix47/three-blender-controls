@@ -90,7 +90,7 @@ new BlenderControls(camera, domElement, {
 ```ts
 new BlenderViewport({ scene, controls, renderer }, {
   backgroundColor: "#3f3f3f", // defaults to the --bc-viewport-color CSS variable
-  grid: { colorSmall: "#5a5a5a", colorBig: "#9a9a9a" },
+  grid: { colorSmall: "#5a5a5a", colorBig: "#9a9a9a", sideViewLayering: "behind" }, // ortho side-view grid: "behind" objects like Blender, "onTop", or "depthTested"
   axes: { colorX: "#ff3653", depthTest: true, visibleAxes: { y: false } }, // depthTest false draws the axes over every object
   fog: { start: 5, depth: 100, falloff: "quadratic" }, // false leaves scene.fog alone
 });
@@ -105,7 +105,7 @@ The look is themed with the `--bc-*` CSS variables listed at the top of `blender
 - `controls.settings`: every `snap`, `walk`, `drag` and `autoPerspective` value, read live.
 - `controls.setVirtualCursor(option)` takes the same values as `virtualCursor`. `setCursorImage(src)` only swaps the image.
 - `controls.setPerspective(isPerspective)` and `controls.snapToView(view)` do the same as `Numpad 5` and the axis views.
-- `viewport.grid.setSmallColor` / `setBigColor`, `viewport.axes.setAxisColor(axis, hex)`, `viewport.axes.setAxisVisible(axis, isVisible)`, `viewport.axes.fadeDistanceMultiplier`, `viewport.axes.material.depthTest`.
+- `viewport.grid.setSmallColor` / `setBigColor` / `setSideViewLayering`, `viewport.axes.setAxisColor(axis, hex)`, `viewport.axes.setAxisVisible(axis, isVisible)`, `viewport.axes.fadeDistanceMultiplier`, `viewport.axes.material.depthTest`.
 - `viewport.fog.setStart` / `setDepth` / `setFalloff`, plus `fog.color`.
 - `viewport.setBackgroundColor`, `viewport.setPosition`, `viewport.gridLift` / `axesLift`.
 - `gizmo.setContainer(element)` moves the gizmo.

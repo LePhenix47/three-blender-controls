@@ -38,7 +38,7 @@ export type {
 } from "./gizmo/gizmo-axes";
 
 export { default as BlenderGrid } from "./scene/BlenderGrid";
-export type { BlenderGridOptions } from "./scene/BlenderGrid";
+export type { BlenderGridOptions, GridSideViewLayering } from "./scene/BlenderGrid";
 export { default as BlenderAxes } from "./scene/BlenderAxes";
 export type { AxisName, BlenderAxesOptions } from "./scene/BlenderAxes";
 
