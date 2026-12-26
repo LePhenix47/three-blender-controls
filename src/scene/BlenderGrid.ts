@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { SideViewAxis } from "../types";
 
 /**
- * How the stood-up grid of an ortho side view sits against objects:
+ * How the grid of an ortho axis view (stood up in side views, flat in top/bottom views) sits against objects:
  * - `"behind"`: under every object, like Blender
  * - `"onTop"`: over every object
  * - `"depthTested"`: a real plane through the grid's position, objects in front hide it and it hides objects behind
@@ -16,7 +16,7 @@ export type BlenderGridOptions = Partial<{
   bigCellSize: number;
   colorSmall: string;
   colorBig: string;
-  /** How the side-view grid sits against objects. The floor grid outside side views is always depth tested. Change it later with `setSideViewLayering`. */
+  /** How the grid sits against objects in ortho axis views. Outside them it is always depth tested. Change it later with `setSideViewLayering`. */
   sideViewLayering: GridSideViewLayering;
 }>;
 
@@ -139,7 +139,7 @@ class BlenderGrid extends THREE.Group {
     BlenderGrid.setGridColor(this.bigGrid, hex);
   }
 
-  /** Stands the grid up to face the camera in an ortho side view, lays it flat otherwise (`null`). */
+  /** Stands the grid up to face the camera in an ortho side view, lays it flat otherwise, and applies the layering in any ortho axis view. */
   public setSideViewAxis(axis: SideViewAxis | null): void {
     const tilt: number = THREE.MathUtils.degToRad(BlenderGrid.CONFIG.sideViewTiltDeg);
     // ? Looking along z tilts around x, looking along x tilts around z.
@@ -152,13 +152,13 @@ class BlenderGrid extends THREE.Group {
     this.applyLayering();
   }
 
-  /** Changes how the side-view grid sits against objects, right away if the view is a side view. */
+  /** Changes how the grid sits against objects in ortho axis views, right away if the view is one. */
   public setSideViewLayering(layering: GridSideViewLayering): void {
     this.sideViewLayering = layering;
     this.applyLayering();
   }
 
-  /** Applies the side-view layering in a side view, plain depth testing on the floor. */
+  /** Applies the layering in an ortho axis view, plain depth testing otherwise. */
   private applyLayering(): void {
     const { small, big, behindOffset } = BlenderGrid.CONFIG.renderOrders;
     const layering: GridSideViewLayering =

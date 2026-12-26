@@ -171,8 +171,10 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     colorAttribute.needsUpdate = true;
   }
 
-  /** Draws only the floor axis lying on screen in an ortho side view, all 3 otherwise (`null`). */
-  public setSideViewAxis(axis: SideViewAxis | null): void {
+  /** Draws only the floor axis lying on screen in an ortho front/back or left/right view, all 3 otherwise. */
+  public setSideViewAxis(viewAxis: SideViewAxis | null): void {
+    // ? Top and bottom views see both floor axes, so they keep the regular look.
+    const axis: SideViewAxis | null = viewAxis === "y" ? null : viewAxis;
     this.uniforms.uIsSideView.value = axis !== null;
 
     /*

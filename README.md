@@ -90,7 +90,7 @@ new BlenderControls(camera, domElement, {
 ```ts
 new BlenderViewport({ scene, controls, renderer }, {
   backgroundColor: "#3f3f3f", // defaults to the --bc-viewport-color CSS variable
-  grid: { colorSmall: "#5a5a5a", colorBig: "#9a9a9a", sideViewLayering: "behind" }, // ortho side-view grid: "behind" objects like Blender, "onTop", or "depthTested"
+  grid: { colorSmall: "#5a5a5a", colorBig: "#9a9a9a", sideViewLayering: "behind" }, // grid in ortho axis views: "behind" objects like Blender, "onTop", or "depthTested"
   axes: { colorX: "#ff3653", depthTest: true, visibleAxes: { y: false } }, // depthTest false draws the axes over every object
   fog: { start: 5, depth: 100, falloff: "quadratic" }, // false leaves scene.fog alone
 });

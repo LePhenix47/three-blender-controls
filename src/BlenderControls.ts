@@ -70,7 +70,7 @@ export type BlenderControlsEventMap = OrbitControlsEventMap & {
    * is the new camera. Without it, this is a request: swap the camera, then set `controls.object`.
    */
   projectionchange: { isPerspective: boolean };
-  /** The ortho side view changed, `null` once it's no longer one. */
+  /** The ortho axis view changed (`"y"` for top/bottom), `null` once it's no longer one. */
   sideviewchange: { axis: SideViewAxis | null };
   walkstart: Record<never, never>;
   walkend: { confirmed: boolean };
@@ -452,7 +452,7 @@ class BlenderControls extends OrbitControls {
     return super.update(deltaSeconds);
   }
 
-  /** Emits `sideviewchange` when the camera enters, leaves or switches ortho side view. */
+  /** Emits `sideviewchange` when the camera enters, leaves or switches ortho axis view. */
   private updateSideViewAxis(): void {
     const axis: SideViewAxis | null = this.getSideViewAxis();
     if (axis === this.sideViewAxis) return;
@@ -461,12 +461,13 @@ class BlenderControls extends OrbitControls {
     this.emit("sideviewchange", { axis });
   }
 
-  /** World axis the camera looks along in an ortho side view, `null` in any other view. */
+  /** World axis the camera looks along in an ortho axis view, `null` in any other view. */
   private getSideViewAxis(): SideViewAxis | null {
     if (this.isPerspective || !this.isOnSnappedView) return null;
 
-    const { x, z } = this.object.getWorldDirection(this.viewDirection);
+    const { x, y, z } = this.object.getWorldDirection(this.viewDirection);
     if (Math.abs(x) > AXIS_ALIGNED_THRESHOLD) return "x";
+    if (Math.abs(y) > AXIS_ALIGNED_THRESHOLD) return "y";
     if (Math.abs(z) > AXIS_ALIGNED_THRESHOLD) return "z";
 
     return null;
