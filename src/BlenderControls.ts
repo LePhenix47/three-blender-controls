@@ -314,15 +314,23 @@ class BlenderControls extends OrbitControls {
 
   /** Host hook for `MiddleDragNavigator`: Auto Perspective leaves ortho when orbiting out of an axis view. */
   public onOrbitStart(): void {
-    // ? The drag takes over the camera, a snap still turning would fight it.
-    this.axisViewSnapper.cancel();
+    const wasOnSnappedView: boolean = this.takeOverForOrbit();
     // ? Only a snapped view counts, like Blender: an ortho view orbited close to an axis by hand stays ortho.
-    const wasOnSnappedView: boolean = this.isOnSnappedView;
-    this.isOnSnappedView = false;
-    this.orbitYawSign = this.object.up.dot(this.worldUp) < 0 ? -1 : 1;
     if (!this.settings.autoPerspective || !wasOnSnappedView) return;
 
     this.requestProjection(true);
+  }
+
+  /** Starts an orbit: stops a running snap, leaves the snapped view and picks the yaw direction. Returns whether the camera was on a snapped view. */
+  private takeOverForOrbit(): boolean {
+    // ? The orbit takes over the camera, a snap still turning would fight it.
+    this.axisViewSnapper.cancel();
+
+    const wasOnSnappedView: boolean = this.isOnSnappedView;
+    this.isOnSnappedView = false;
+    this.orbitYawSign = this.object.up.dot(this.worldUp) < 0 ? -1 : 1;
+
+    return wasOnSnappedView;
   }
 
   /** Host hook for `WalkController`. */
@@ -391,15 +399,13 @@ class BlenderControls extends OrbitControls {
     return new ProjectionSwitcher(camera, cameras);
   }
 
-  /**
-   * Blender's Numpad 4/6/8/2: one `settings.snap.orbitStepDeg` turn, handled like a tiny drag so
-   * upside-down views and Auto Perspective behave the same.
-   */
+  /** Blender's Numpad 4/6/8/2: one `settings.snap.orbitStepDeg` turn. */
   private orbitStep(horizontal: number, vertical: number): void {
     if (!this.enabled) return;
 
     const step: number = THREE.MathUtils.degToRad(this.settings.snap.orbitStepDeg);
-    this.onOrbitStart();
+    // ? Unlike a drag, Blender's numpad orbit never switches the projection, even out of a snapped view.
+    this.takeOverForOrbit();
     this.orbit(horizontal * step, vertical * step);
   }
 
