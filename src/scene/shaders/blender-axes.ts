@@ -74,6 +74,9 @@ void main() {
         alpha *= blenderLineFade(vWorldPosition, uCameraForward, uFadeDistance, sign(vFade));
     }
 
+    // ? Without blending ("behind" layering) alpha is ignored, a fully faded line would still show.
+    if (alpha <= 0.0) discard;
+
     gl_FragColor = vec4(vColor, alpha);
 }
 `;

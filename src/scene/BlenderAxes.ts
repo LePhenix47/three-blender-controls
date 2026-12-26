@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { SideViewAxis } from "../types";
+import type { GridSideViewLayering } from "./BlenderGrid";
 
 export type AxisName = "x" | "y" | "z";
 import { fragmentShader, vertexShader } from "./shaders/blender-axes";
@@ -15,7 +16,7 @@ export type BlenderAxesOptions = Partial<{
   fadeDistanceMultiplier: number;
   /**
    * `true` hides the axes behind objects, like Blender. `false` draws them over everything.
-   * Change it later with `axes.material.depthTest`.
+   * Ortho axis views follow the grid's `sideViewLayering` instead. Change it later with `setDepthTest`.
    */
   depthTest: boolean;
   /** Axes to draw, all 3 by default. Change it later with `setAxisVisible`. */
@@ -51,10 +52,21 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
       depthTest: true,
       visibleAxes: { x: true, y: true, z: true },
     },
+    renderOrders: {
+      // * Drawn after the grid regardless of distance, so its small offset from the grid
+      // * doesn't have to survive depth precision loss far from the camera.
+      default: 1,
+      // ? "behind": after the grid (-1 and -0.5), before every default (0) object.
+      behind: -0.25,
+    },
   } as const;
 
   /** Fade distance as a multiple of the orbit distance, read on every `update()`. */
   public fadeDistanceMultiplier: number;
+  // ? The `depthTest` setting, kept apart from the material: ortho axis views override the material's.
+  private isDepthTested: boolean;
+  private sideViewAxis: SideViewAxis | null = null;
+  private sideViewLayering: GridSideViewLayering = "behind";
 
   private get uniforms(): BlenderAxesUniforms {
     return this.material.uniforms as BlenderAxesUniforms;
@@ -85,13 +97,11 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     );
 
     this.fadeDistanceMultiplier = fadeDistanceMultiplier;
-    this.material.depthTest = depthTest;
+    this.isDepthTested = depthTest;
     for (const [axis, isVisible] of Object.entries(visibleAxes) as [AxisName, boolean][]) {
       this.setAxisVisible(axis, isVisible);
     }
-    // * Drawn after the grid regardless of distance, so its small offset from the grid
-    // * doesn't have to survive depth precision loss far from the camera.
-    this.renderOrder = 1;
+    this.applyLayering();
   }
 
   private static createGeometry(
@@ -171,8 +181,43 @@ class BlenderAxes extends THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderM
     colorAttribute.needsUpdate = true;
   }
 
+  /** Hides the axes behind objects (`true`) or draws them over everything (`false`), outside ortho axis views. */
+  public setDepthTest(isDepthTested: boolean): void {
+    this.isDepthTested = isDepthTested;
+    this.applyLayering();
+  }
+
+  /** Changes how the axes sit against objects in ortho axis views, the same values as the grid's. */
+  public setSideViewLayering(layering: GridSideViewLayering): void {
+    this.sideViewLayering = layering;
+    this.applyLayering();
+  }
+
+  /** Applies the layering in an ortho axis view, the `depthTest` setting otherwise. */
+  private applyLayering(): void {
+    const { material } = this;
+    const { default: defaultOrder, behind } = BlenderAxes.CONFIG.renderOrders;
+    const layering: GridSideViewLayering =
+      this.sideViewAxis === null ? "depthTested" : this.sideViewLayering;
+    const isBehind: boolean = layering === "behind";
+
+    material.depthTest = layering === "depthTested" ? this.isDepthTested : false;
+    this.renderOrder = isBehind ? behind : defaultOrder;
+
+    // ? Same as the grid: "behind" needs the opaque pass, which three draws before objects.
+    const isTransparent: boolean = !isBehind;
+    if (material.transparent === isTransparent) return;
+
+    material.transparent = isTransparent;
+    // ? three compiles a separate program for opaque and transparent materials.
+    material.needsUpdate = true;
+  }
+
   /** Draws only the floor axis lying on screen in an ortho front/back or left/right view, all 3 otherwise. */
   public setSideViewAxis(viewAxis: SideViewAxis | null): void {
+    this.sideViewAxis = viewAxis;
+    this.applyLayering();
+
     // ? Top and bottom views see both floor axes, so they keep the regular look.
     const axis: SideViewAxis | null = viewAxis === "y" ? null : viewAxis;
     this.uniforms.uIsSideView.value = axis !== null;

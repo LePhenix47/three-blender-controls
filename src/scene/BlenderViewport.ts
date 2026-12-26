@@ -8,7 +8,7 @@ import type { BlenderAxesOptions } from "./BlenderAxes";
 import BlenderFog from "./BlenderFog";
 import type { BlenderFogOptions } from "./BlenderFog";
 import BlenderGrid from "./BlenderGrid";
-import type { BlenderGridOptions } from "./BlenderGrid";
+import type { BlenderGridOptions, GridSideViewLayering } from "./BlenderGrid";
 
 type ViewportTargets = {
   scene: THREE.Scene;
@@ -97,6 +97,10 @@ class BlenderViewport {
 
     this.grid = new BlenderGrid(grid);
     this.axes = new BlenderAxes(axes);
+    // ? The axes lie on the grid's center lines, so they share its layering in axis views.
+    this.axes.setSideViewLayering(
+      grid?.sideViewLayering ?? BlenderGrid.CONFIG.defaults.sideViewLayering,
+    );
     this.fog = BlenderViewport.createFog(fog, backgroundColor);
 
     this.scene.add(this.grid, this.axes);
@@ -115,6 +119,12 @@ class BlenderViewport {
   public setBackgroundColor(color: string): void {
     this.renderer?.setClearColor(color);
     setViewportColorVariable(color);
+  }
+
+  /** Changes how the grid and the axes sit against objects in ortho axis views. */
+  public setSideViewLayering(layering: GridSideViewLayering): void {
+    this.grid.setSideViewLayering(layering);
+    this.axes.setSideViewLayering(layering);
   }
 
   /** Moves the grid and axes origin, e.g. onto a floor. */

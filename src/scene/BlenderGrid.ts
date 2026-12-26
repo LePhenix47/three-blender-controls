@@ -16,7 +16,7 @@ export type BlenderGridOptions = Partial<{
   bigCellSize: number;
   colorSmall: string;
   colorBig: string;
-  /** How the grid sits against objects in ortho axis views. Outside them it is always depth tested. Change it later with `setSideViewLayering`. */
+  /** How the grid sits against objects in ortho axis views. The axes follow it too. Outside axis views the grid is depth tested and the axes use their own `depthTest`. Change it later with `viewport.setSideViewLayering`. */
   sideViewLayering: GridSideViewLayering;
 }>;
 
