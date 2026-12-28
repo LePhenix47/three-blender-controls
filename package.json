@@ -20,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./r3f": {
+      "types": "./dist/r3f/index.d.ts",
+      "import": "./dist/r3f/index.js"
+    },
     "./blender-controls.css": "./dist/blender-controls.css"
   },
   "files": [
@@ -48,11 +52,26 @@
   "author": "Younes LAHOUITI",
   "license": "ISC",
   "peerDependencies": {
-    "three": ">=0.186.0"
+    "three": ">=0.186.0",
+    "react": ">=19",
+    "@react-three/fiber": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "@react-three/fiber": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@react-three/fiber": "^9.8.2",
     "@types/bun": "latest",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "0.186.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "0.186.1",
     "typescript": "^7"
   }

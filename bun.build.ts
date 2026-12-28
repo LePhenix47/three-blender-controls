@@ -1,8 +1,14 @@
 // ? Bundles the JS. Types come from `tsc -p tsconfig.build.json`, see the "build" script.
 
 const result = await Bun.build({
-  entrypoints: ["src/index.ts"],
+  // ? Vanilla entry and React Three Fiber entry (`three-blender-controls/r3f`).
+  entrypoints: ["src/index.ts", "src/r3f/index.ts"],
   outdir: "dist",
+  root: "src",
+  // ? Code both entries use goes in a shared chunk: one `BlenderControls` class, so `instanceof` works across them.
+  splitting: true,
+  // ? The production JSX runtime (`react/jsx-runtime`), not the dev one that adds debug info to every element.
+  jsx: { development: false },
   target: "browser",
   format: "esm",
   sourcemap: "external",

@@ -122,6 +122,9 @@ class BlenderGrid extends THREE.Group {
       grid.material.depthWrite = false;
       // ? Blender's grid ignores the mist, it fades on its own.
       grid.material.fog = false;
+      // ? An overlay, not part of the render: tone mapping (R3F turns ACES on by default) would
+      // ? darken the theme's greys below the background, which isn't tone mapped.
+      grid.material.toneMapped = false;
 
       this.levels.push(grid);
       this.levelCellOffsets.push(cellOffset);
