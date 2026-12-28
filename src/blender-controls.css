@@ -179,7 +179,7 @@
   scale: var(--bc-cursor-scale);
 }
 
-/* ? Windows' cursor: 32 CSS px frames, `srcset` picks the one drawn for the display scale. */
+/* ? Windows' cursor: its 32 px frame. */
 .bc-cursor--bitmap {
   width: 32px;
   filter: var(--bc-cursor-bitmap-shadow);

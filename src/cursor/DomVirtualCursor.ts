@@ -53,10 +53,8 @@ class DomVirtualCursor implements VirtualCursorHandle {
       return;
     }
 
-    const { src, srcset = "", modifier } = resolveCursorImage(image);
+    const { src, modifier } = resolveCursorImage(image);
     // ? Set as properties, not in the template, so a custom URL is never parsed as HTML.
-    // ? Cleared for custom images, or the browser would keep picking a built-in frame over `src`.
-    element.srcset = srcset;
     element.src = src;
     // ? Built-in images get their platform sizing, custom ones keep their natural size.
     element.className = modifier ? `bc-cursor bc-cursor--${modifier}` : "bc-cursor";
