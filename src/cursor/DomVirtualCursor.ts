@@ -18,6 +18,13 @@ class DomVirtualCursor implements VirtualCursorHandle {
   // ? A given element may already sit in the page, so `destroy` only removes what this class added.
   private readonly isOwnElement: boolean;
 
+  /** Rounds a CSS px value to the nearest physical pixel. */
+  // ? Pointer and canvas offsets can be fractional, and a bitmap drawn between pixels gets resampled and blurred.
+  private static snapToDevicePixel(value: number): number {
+    const { devicePixelRatio } = window;
+    return Math.round(value * devicePixelRatio) / devicePixelRatio;
+  }
+
   constructor(content: DomCursorContent = {}) {
     if ("element" in content) {
       const { element } = content;
@@ -46,8 +53,10 @@ class DomVirtualCursor implements VirtualCursorHandle {
       return;
     }
 
-    const { src, modifier } = resolveCursorImage(image);
-    // ? Set as a property, not in the template, so a custom URL is never parsed as HTML.
+    const { src, srcset = "", modifier } = resolveCursorImage(image);
+    // ? Set as properties, not in the template, so a custom URL is never parsed as HTML.
+    // ? Cleared for custom images, or the browser would keep picking a built-in frame over `src`.
+    element.srcset = srcset;
     element.src = src;
     // ? Built-in images get their platform sizing, custom ones keep their natural size.
     element.className = modifier ? `bc-cursor bc-cursor--${modifier}` : "bc-cursor";
@@ -64,8 +73,9 @@ class DomVirtualCursor implements VirtualCursorHandle {
 
   public setPosition(x: number, y: number): void {
     const { style } = this.element;
-    style.setProperty("--bc-cursor-x", `${x}px`);
-    style.setProperty("--bc-cursor-y", `${y}px`);
+    const { snapToDevicePixel } = DomVirtualCursor;
+    style.setProperty("--bc-cursor-x", `${snapToDevicePixel(x)}px`);
+    style.setProperty("--bc-cursor-y", `${snapToDevicePixel(y)}px`);
   }
 
   public destroy(): void {

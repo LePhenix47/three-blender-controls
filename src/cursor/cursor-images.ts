@@ -1,11 +1,18 @@
-import { cursorMac, cursorUbuntu, cursorWindows } from "./cursor-image-data";
+import {
+  cursorMac,
+  cursorUbuntu,
+  cursorWindows,
+  cursorWindowsSrcset,
+} from "./cursor-image-data";
 
 export type Platform = "windows" | "mac" | "ubuntu";
 
 export type CursorImage = {
   readonly src: string;
+  /** Frames per display scale, for OSes that swap the cursor image instead of resizing it. */
+  readonly srcset?: string;
   /** `bc-cursor--*` modifier that sizes it, see `blender-controls.css`. */
-  readonly modifier: "pixelated" | "vector";
+  readonly modifier: "bitmap" | "vector";
 };
 
 /** A custom cursor image: one URL for every OS, or one per OS (OSes left out keep the built-in image). */
@@ -13,7 +20,7 @@ export type CursorImageSource = string | Partial<Record<Platform, string>>;
 
 /** The real OS cursor of each platform, so the virtual cursor reads as native instead of a demo. */
 export const CURSOR_IMAGES: Readonly<Record<Platform, CursorImage>> = {
-  windows: { src: cursorWindows, modifier: "pixelated" },
+  windows: { src: cursorWindows, srcset: cursorWindowsSrcset, modifier: "bitmap" },
   mac: { src: cursorMac, modifier: "vector" },
   ubuntu: { src: cursorUbuntu, modifier: "vector" },
 };
@@ -24,6 +31,7 @@ export const CURSOR_IMAGES: Readonly<Record<Platform, CursorImage>> = {
  */
 export function resolveCursorImage(custom?: CursorImageSource): {
   src: string;
+  srcset?: string;
   modifier: CursorImage["modifier"] | null;
 } {
   const platform: Platform = detectPlatform();

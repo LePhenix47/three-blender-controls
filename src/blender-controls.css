@@ -25,6 +25,9 @@
 
   --bc-cursor-z-index: 9999;
   --bc-cursor-vector-height: 24px;
+  /* ? Windows draws its pointer shadow live, it's not in the cursor file. Recipe matched against the real one at telcontar.net/Misc/screeniecursors:
+     black, 32% opacity, 3px distance at a ~160° light angle (3px right, 1px down), 3px size */
+  --bc-cursor-bitmap-shadow: drop-shadow(3px 1px 3px rgb(0 0 0 / 32%));
   /* ? Point of the cursor that sits on the pointer. Top left suits arrows, a crosshair wants its center */
   --bc-cursor-hotspot-x: 0px;
   --bc-cursor-hotspot-y: 0px;
@@ -176,9 +179,10 @@
   scale: var(--bc-cursor-scale);
 }
 
-/* ? Windows' cursor is a 12x19 bitmap: natural size, no smoothing, like the real one. */
-.bc-cursor--pixelated {
-  image-rendering: pixelated;
+/* ? Windows' cursor: 32 CSS px frames, `srcset` picks the one drawn for the display scale. */
+.bc-cursor--bitmap {
+  width: 32px;
+  filter: var(--bc-cursor-bitmap-shadow);
 }
 
 .bc-cursor--vector {
