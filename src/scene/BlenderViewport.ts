@@ -158,9 +158,14 @@ class BlenderViewport {
     return new BlenderFog({ ...fog, color: fog.color ?? backgroundColor });
   }
 
-  /** Feeds the axes' fade the camera as this frame left it. */
+  /** Feeds the grid's levels and the axes' fade the camera as this frame left it. */
   private onControlsUpdate = (): void => {
-    this.axes.update(this.controls.camera, this.controls.getDistance());
+    const { controls } = this;
+    const { camera, domElement } = controls;
+    const distance: number = controls.getDistance();
+
+    this.grid.update(camera, distance, domElement?.clientWidth ?? window.innerWidth);
+    this.axes.update(camera, distance);
   };
 
   /** Ortho side views stand the grid up and keep one axis line, like Blender. */
