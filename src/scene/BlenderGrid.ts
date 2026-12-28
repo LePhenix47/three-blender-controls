@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { SideViewAxis } from "../types";
+import { fragmentBody, fragmentHeader, vertexBody, vertexHeader } from "./shaders/blender-grid";
 
 /**
  * How the grid of an ortho axis view (stood up in side views, flat in top/bottom views) sits against objects:
@@ -71,6 +72,13 @@ class BlenderGrid extends THREE.Group {
   private readonly planeOrigin = new THREE.Vector3();
   private readonly viewCenter = new THREE.Vector3();
 
+  // ? The same for every level, set once per frame in `update()`.
+  private readonly sharedUniforms = {
+    uIsOrtho: new THREE.Uniform(false),
+    uFar: new THREE.Uniform(1),
+    uPlaneNormal: new THREE.Uniform(this.planeNormal),
+  };
+
   /**
    * Blender's fractional camera level: the exponent of the largest step at or below `distance`,
    * plus how far `distance` got toward the next step.
@@ -107,7 +115,8 @@ class BlenderGrid extends THREE.Group {
       // ? Only the coarsest level draws every line, the others skip the ones a coarser level draws.
       const isCoarsest: boolean = index === levelCount - 1;
       const cellOffset = new THREE.Uniform(new THREE.Vector2());
-      BlenderGrid.addFades(grid, !isCoarsest, cellOffset);
+      BlenderGrid.addLineAcross(grid.geometry);
+      BlenderGrid.extendShader(grid.material, !isCoarsest, cellOffset, this.sharedUniforms);
       // ? Objects still hide the grid, but the grid doesn't hide anything: the axes lying on its
       // ? center lines would z-fight it far from the camera, where a small lift stops winning.
       grid.material.depthWrite = false;
@@ -123,94 +132,55 @@ class BlenderGrid extends THREE.Group {
   }
 
   /**
-   * Blender's grid fades (overlay_grid.bsl.hh), on top of `LineBasicMaterial`:
-   * - toward the grid's edge, and toward shallow viewing angles where lines turn into moiré;
-   * - in perspective, toward the far plane;
-   * - in ortho, to 0 at both the near and the far plane instead of being cut there.
-   * Lines a coarser level also draws get skipped, or the two would blend into a brighter line.
+   * Adds `lineAcross`, the axis each line's position is measured on: x for a line running along z,
+   * z for a line running along x. Read from the segment's two ends, not from GridHelper's vertex order.
    */
-  private static addFades(
-    { material }: THREE.GridHelper,
+  private static addLineAcross(geometry: THREE.BufferGeometry): void {
+    const { position } = geometry.attributes;
+    if (!position) return;
+
+    const across = new Float32Array(position.count * 2);
+
+    for (let start = 0; start < position.count; start += 2) {
+      const runsAlongZ: boolean = position.getX(start) === position.getX(start + 1);
+      const [acrossX, acrossZ] = runsAlongZ ? [1, 0] : [0, 1];
+      across.set([acrossX, acrossZ, acrossX, acrossZ], start * 2);
+    }
+
+    geometry.setAttribute("lineAcross", new THREE.BufferAttribute(across, 2));
+  }
+
+  /**
+   * Adds Blender's grid fades to `LineBasicMaterial` (see `shaders/blender-grid.ts`). With
+   * `skipsCoarserLines`, the lines a coarser level also draws get skipped, or the two would blend
+   * into a brighter line.
+   */
+  private static extendShader(
+    material: THREE.LineBasicMaterial,
     skipsCoarserLines: boolean,
     cellOffset: THREE.Uniform<THREE.Vector2>,
+    sharedUniforms: Record<string, THREE.IUniform>,
   ): void {
     const { cellsPerLevel, levelRatio } = BlenderGrid.CONFIG;
-    const halfSize: string = (cellsPerLevel / 2).toFixed(1);
-    const ratio: string = levelRatio.toFixed(1);
 
     // ? The fades go through alpha.
     material.transparent = true;
+    material.defines = {
+      HALF_CELLS: (cellsPerLevel / 2).toFixed(1),
+      LEVEL_RATIO: levelRatio.toFixed(1),
+      ...(skipsCoarserLines ? { SKIPS_COARSER_LINES: "" } : {}),
+    };
 
     material.onBeforeCompile = (parameters) => {
-      parameters.uniforms["uSkipsCoarserLines"] = new THREE.Uniform(skipsCoarserLines ? 1 : 0);
-      parameters.uniforms["uCellOffset"] = cellOffset;
+      Object.assign(parameters.uniforms, sharedUniforms, { uCellOffset: cellOffset });
 
-      const varyings = /* glsl */ `
-        varying float vIsOrtho;
-        varying float vFar;
-        varying vec2 vGridPosition;
-        varying float vIsCovered;
-        varying vec3 vWorldPosition;
-        varying vec3 vPlaneNormal;`;
-
-      // ? three only sets `isOrthographic` for mesh and shader materials, so the grid reads it from
-      // ? its projection: [3][3] is 1 in ortho, 0 in perspective.
       parameters.vertexShader = parameters.vertexShader
-        .replace(
-          /* glsl */ `#include <common>`,
-          /* glsl */ `#include <common>
-          uniform float uSkipsCoarserLines;
-          uniform vec2 uCellOffset;
-          ${varyings}`,
-        )
-        .replace(
-          /* glsl */ `#include <project_vertex>`,
-          /* glsl */ `#include <project_vertex>
-          vIsOrtho = projectionMatrix[3][3];
-          vFar = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0);
-          vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
-          vPlaneNormal = normalize((modelMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-          // ? -1 to 1 across the grid. Its length is taken per fragment, a line's ends both sit on the edge.
-          vGridPosition = position.xz / ${halfSize};
-
-          // ? A line along z keeps the same x, and its ends sit on the grid's edge at z = ±half size.
-          // ? The offset makes it a whole count of cells from the grid's origin, where every level lines up.
-          float lineCoord = abs(position.z) == ${halfSize}
-            ? position.x + uCellOffset.x
-            : position.z + uCellOffset.y;
-          float stepRemainder = mod(abs(lineCoord), ${ratio});
-          vIsCovered = uSkipsCoarserLines * float(stepRemainder < 0.5 || stepRemainder > ${ratio} - 0.5);`,
-        );
+        .replace("#include <common>", `#include <common>\n${vertexHeader}`)
+        .replace("#include <project_vertex>", `#include <project_vertex>\n${vertexBody}`);
 
       parameters.fragmentShader = parameters.fragmentShader
-        .replace(
-          /* glsl */ `#include <common>`,
-          /* glsl */ `#include <common>
-          ${varyings}`,
-        )
-        .replace(
-          /* glsl */ `#include <opaque_fragment>`,
-          /* glsl */ `if (vIsCovered > 0.5) discard;
-
-          diffuseColor.a *= 1.0 - min(1.0, length(vGridPosition));
-
-          // ? Ortho looks along the camera's z, perspective from the camera to the point.
-          vec3 toCamera = vIsOrtho > 0.5
-            ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])
-            : normalize(cameraPosition - vWorldPosition);
-          diffuseColor.a *= 1.0 - pow3(1.0 - abs(dot(toCamera, vPlaneNormal)));
-
-          if (vIsOrtho > 0.5) {
-            // ? -1 at the near plane, +1 at the far plane: opaque in the middle half, 0 at both planes.
-            float clipDepth = abs(gl_FragCoord.z * 2.0 - 1.0);
-            diffuseColor.a *= 1.0 - smoothstep(0.0, 0.5, clipDepth - 0.5);
-          } else {
-            float halfFar = 0.5 * vFar;
-            float cameraDistance = distance(cameraPosition, vWorldPosition);
-            diffuseColor.a *= 1.0 - smoothstep(0.0, halfFar, cameraDistance - halfFar);
-          }
-          #include <opaque_fragment>`,
-        );
+        .replace("#include <common>", `#include <common>\n${fragmentHeader}`)
+        .replace("#include <opaque_fragment>", fragmentBody);
     };
   }
 
@@ -232,7 +202,7 @@ class BlenderGrid extends THREE.Group {
    */
   public update(camera: THREE.Camera, orbitDistance: number, viewportWidth: number): void {
     const { levelRatio } = BlenderGrid.CONFIG;
-    const { cameraPosition, viewDirection, viewCenter } = this;
+    const { cameraPosition, viewDirection, viewCenter, sharedUniforms } = this;
     const isOrtho: boolean = camera instanceof THREE.OrthographicCamera;
     // ? Side and top/bottom views start at the camera level, other views add a finer sub-level.
     const isAxisView: boolean = isOrtho && this.sideViewAxis !== null;
@@ -240,6 +210,10 @@ class BlenderGrid extends THREE.Group {
     this.updateMatrixWorld();
     camera.getWorldPosition(cameraPosition);
     camera.getWorldDirection(viewDirection);
+    this.planeNormal.set(0, 1, 0).transformDirection(this.matrixWorld);
+
+    sharedUniforms.uIsOrtho.value = isOrtho;
+    if (camera instanceof THREE.PerspectiveCamera) sharedUniforms.uFar.value = camera.far;
 
     const viewDistance: number = this.getViewDistance(camera, orbitDistance, viewportWidth);
     const cameraLevel: number = BlenderGrid.getCameraLevel(viewDistance);
@@ -313,7 +287,6 @@ class BlenderGrid extends THREE.Group {
       return (((right - left) / zoom) * orthoLevelPixels) / Math.max(viewportWidth, 1);
     }
 
-    planeNormal.set(0, 1, 0).transformDirection(this.matrixWorld);
     this.getWorldPosition(planeOrigin);
 
     const height: number = Math.abs(planeOrigin.sub(cameraPosition).dot(planeNormal));
