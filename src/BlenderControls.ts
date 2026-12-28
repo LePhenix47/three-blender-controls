@@ -362,6 +362,8 @@ class BlenderControls extends OrbitControls {
       ? this.tickWalk(deltaSeconds)
       : this.tickOrbit(deltaSeconds);
 
+    this.foldOrthographicZoom();
+
     this.viewGizmo?.setOrientation(this.object.quaternion);
     this.updateSideViewAxis();
     this.emit("update", {});
@@ -450,6 +452,30 @@ class BlenderControls extends OrbitControls {
   private tickOrbit(deltaSeconds: number): boolean {
     this.axisViewSnapper.tick(deltaSeconds);
     return super.update(deltaSeconds);
+  }
+
+  /** Turns an ortho zoom into orbit distance, the way Blender's ortho views zoom. */
+  private foldOrthographicZoom(): void {
+    const { projectionSwitcher, axisViewSnapper } = this;
+    // ? An ortho camera the app brought keeps its fixed near/far, moving it closer could clip the scene.
+    if (this.isPerspective || !projectionSwitcher?.ownsOrthographic) return;
+    // ? A snap tween holds the distance it started with, the zoom gets folded once it ends.
+    if (axisViewSnapper.isActive) return;
+
+    const { zoom } = projectionSwitcher.orthographic;
+    if (zoom === 1) return;
+
+    // ? A single distance for both projections: switching back to perspective keeps the zoom, and
+    // ? the camera position (what apps persist) carries it.
+    const distance: number = THREE.MathUtils.clamp(
+      this.getDistance() / zoom,
+      this.minDistance,
+      this.maxDistance,
+    );
+    const { position } = this.object;
+    position.sub(this.target).setLength(distance).add(this.target);
+
+    projectionSwitcher.refitOrthographic(distance);
   }
 
   /** Emits `sideviewchange` when the camera enters, leaves or switches ortho axis view. */

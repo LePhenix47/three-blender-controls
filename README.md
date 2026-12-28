@@ -48,7 +48,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-Render with `controls.camera`, not your own camera. `Numpad 5` and the axis views swap between a perspective and an orthographic camera, and `controls.camera` is always the active one. On resize, update your perspective camera's `aspect` as usual. The ortho camera follows it.
+Render with `controls.camera`, not your own camera. `Numpad 5` and the axis views swap between a perspective and an orthographic camera, and `controls.camera` is always the active one. On resize, update your perspective camera's `aspect` as usual. The ortho camera follows it. Zooming in ortho moves the camera closer, like Blender, so the zoom carries over to perspective and is part of the camera position you save.
 
 The CSS styles the view gizmo and the cursor shown during drags. Without it, both appear unstyled.
 
@@ -82,7 +82,7 @@ new BlenderControls(camera, domElement, {
   drag: { zoomSensitivity: 1 },
   autoPerspective: true,
   manageProjection: true,
-  orthographicCamera: myOrthoCamera, // keeps its own near/far
+  orthographicCamera: myOrthoCamera, // keeps its own near/far, and zooms with `zoom`
   virtualCursor: { src: { windows: "/cursor.png" } },
 });
 ```

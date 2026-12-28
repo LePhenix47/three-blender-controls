@@ -111,6 +111,11 @@ class AxisViewSnapper {
     };
   }
 
+  /** True while a snap is tweening the camera. */
+  public get isActive(): boolean {
+    return this.tween !== null;
+  }
+
   /** Stops a running snap where it is, e.g. when an orbit or a walk takes over the camera. */
   public cancel(): void {
     this.tween = null;

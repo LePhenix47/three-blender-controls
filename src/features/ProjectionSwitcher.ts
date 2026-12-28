@@ -23,7 +23,7 @@ class ProjectionSwitcher {
   public readonly orthographic: THREE.OrthographicCamera;
 
   // ? Only an ortho camera created here gets its near/far moved, one the app brought keeps its own.
-  private readonly ownsOrthographic: boolean;
+  public readonly ownsOrthographic: boolean;
 
   /**
    * `camera` is the one the app starts with. Its counterpart is the one passed in if any, else it
@@ -102,6 +102,14 @@ class ProjectionSwitcher {
     orthographic.near = near;
     orthographic.far = far;
     orthographic.updateProjectionMatrix();
+  }
+
+  /** Refits the ortho frustum to `distance` with a zoom of 1, clip range included. */
+  public refitOrthographic(distance: number): void {
+    this.fitOrthographic(distance);
+    this.syncOrthographic(distance);
+    // ? `syncOrthographic` skips the update when width and clip range match, the height still changed.
+    this.orthographic.updateProjectionMatrix();
   }
 
   /** Half the height the perspective camera sees at `distance`: `distance × tan(fov / 2)`. */
