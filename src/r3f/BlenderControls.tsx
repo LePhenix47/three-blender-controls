@@ -1,12 +1,13 @@
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 
-import * as THREE from "three";
+import type * as THREE from "three";
 import { useFrame, useThree, type ThreeElement } from "@react-three/fiber";
 
 import BlenderControlsImpl, {
   type BlenderControlsEventMap,
   type BlenderControlsOptions,
 } from "../BlenderControls";
+import { isOrthographicCamera, isPerspectiveCamera } from "../utils";
 
 type ProjectionCamera = THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
@@ -28,7 +29,7 @@ export type BlenderControlsProps = OrbitControlsProps &
   };
 
 function isProjectionCamera(camera: THREE.Camera): camera is ProjectionCamera {
-  return camera instanceof THREE.PerspectiveCamera || camera instanceof THREE.OrthographicCamera;
+  return isPerspectiveCamera(camera) || isOrthographicCamera(camera);
 }
 
 /**
