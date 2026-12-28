@@ -20,16 +20,23 @@ export type WalkSettings = {
   speed: number; // ? Units per second, speed up/down keys change it too
   speedStep: number; // ? Each speed up/down multiplies/divides the speed by this
   lookSensitivity: number; // ? Radians per pixel
+  boostFactor: number; // ? Holding Shift multiplies the speed by this, holding Alt divides it
 };
 
 /**
- * Blender's Walk mode (Shift+F): mouselook + WASD under pointer lock. Left click keeps the new
+ * Blender's Walk mode (Shift+F): mouselook + WASD (E/Q up/down, Shift fast, Alt slow) under pointer lock. Left click keeps the new
  * position, right click goes back. While active, the host calls `tick()` instead of orbiting.
  */
 class WalkController extends PointerLockFeature {
   public static readonly CONFIG = {
     // ? Blender also steps the speed by 1.1 per press.
-    defaults: { speed: 4, speedStep: 1.1, lookSensitivity: 0.0025 } satisfies WalkSettings,
+    // ? boostFactor: Blender's Walk Speed Factor preference, 5 by default.
+    defaults: {
+      speed: 4,
+      speedStep: 1.1,
+      lookSensitivity: 0.0025,
+      boostFactor: 5,
+    } satisfies WalkSettings,
     // ? Blender's walk limits (WALK_TOP_LIMIT/WALK_BOTTOM_LIMIT): how far the view can tilt up/down.
     topLimit: THREE.MathUtils.degToRad(85),
     bottomLimit: THREE.MathUtils.degToRad(-80),
@@ -145,6 +152,11 @@ class WalkController extends PointerLockFeature {
     document.exitPointerLock();
   };
 
+  // ? Alt is the slow modifier here, but a lone Alt press focuses the browser's menu bar.
+  private onAltKey = (event: KeyboardEvent): void => {
+    if (event.key === "Alt") event.preventDefault();
+  };
+
   protected onPointerLockAcquired(): void {
     if (this.isLockPending) this.enterWalk();
     this.isLockPending = false;
@@ -169,6 +181,8 @@ class WalkController extends PointerLockFeature {
     const { signal } = this.walkAbortController;
     document.addEventListener("pointermove", this.onPointerMove, { signal });
     document.addEventListener("pointerdown", this.onPointerDown, { signal });
+    document.addEventListener("keydown", this.onAltKey, { signal });
+    document.addEventListener("keyup", this.onAltKey, { signal });
 
     this.host.onWalkStart();
   }
@@ -205,7 +219,7 @@ class WalkController extends PointerLockFeature {
   /** Moves the camera with the held movement keys, call it every frame while `isActive`. */
   public tick(deltaSeconds: number): void {
     const { keyBindings } = this;
-    const { speed } = this.settings;
+    const { worldUp } = this.host;
     const { quaternion } = this.camera;
 
     const isMovingForward: boolean = keyBindings.isHeld(
@@ -214,12 +228,14 @@ class WalkController extends PointerLockFeature {
     const isMovingBack: boolean = keyBindings.isHeld("moveBack");
     const isMovingRight: boolean = keyBindings.isHeld("moveRight");
     const isMovingLeft: boolean = keyBindings.isHeld("moveLeft");
+    const isMovingUp: boolean = keyBindings.isHeld("moveUp");
+    const isMovingDown: boolean = keyBindings.isHeld("moveDown");
 
     // ? Forward follows the pitch too (looking up and walking forward climbs), strafing stays level.
     const forward: THREE.Vector3 = new THREE.Vector3(0, 0, -1).applyQuaternion(quaternion);
     const right: THREE.Vector3 = new THREE.Vector3(1, 0, 0)
       .applyQuaternion(quaternion)
-      .projectOnPlane(this.host.worldUp)
+      .projectOnPlane(worldUp)
       .normalize();
 
     const moveDirection = new THREE.Vector3();
@@ -227,12 +243,28 @@ class WalkController extends PointerLockFeature {
     if (isMovingBack) moveDirection.sub(forward);
     if (isMovingRight) moveDirection.add(right);
     if (isMovingLeft) moveDirection.sub(right);
+    // ? Like Blender's E/Q: straight along the world's up, whatever the view's pitch.
+    if (isMovingUp) moveDirection.add(worldUp);
+    if (isMovingDown) moveDirection.sub(worldUp);
 
     // ? No key held, or opposite keys cancelling out.
     if (moveDirection.lengthSq() === 0) return;
 
-    moveDirection.normalize().multiplyScalar(speed * deltaSeconds);
+    moveDirection.normalize().multiplyScalar(this.getBoostedSpeed() * deltaSeconds);
     this.camera.position.add(moveDirection);
+  }
+
+  /** The walk speed, multiplied while Shift is held and divided while Alt is (Blender's fast/slow). */
+  private getBoostedSpeed(): number {
+    const { keyBindings } = this;
+    const { speed, boostFactor } = this.settings;
+
+    const isFast: boolean = keyBindings.isModifierHeld("Shift");
+    const isSlow: boolean = keyBindings.isModifierHeld("Alt");
+    // ? Neither held, or both cancelling out.
+    if (isFast === isSlow) return speed;
+
+    return isFast ? speed * boostFactor : speed / boostFactor;
   }
 
   public override destroy(): void {

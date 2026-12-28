@@ -337,6 +337,8 @@ class BlenderControls extends OrbitControls {
   public onWalkStart(): void {
     this.axisViewSnapper.cancel();
     this.isOnSnappedView = false;
+    // ? Walking happens in perspective, an ortho view gives no sense of moving forward.
+    this.requestProjection(true);
     this.emit("walkstart", {});
   }
 

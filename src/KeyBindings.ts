@@ -20,6 +20,8 @@ export const DEFAULT_BINDINGS = {
   moveBack: "KeyS",
   moveLeft: "KeyA",
   moveRight: "KeyD",
+  moveUp: "KeyE",
+  moveDown: "KeyQ",
   walkSpeedUp: "NumpadAdd",
   walkSpeedDown: "NumpadSubtract",
   // ? Modifiers alone, held while middle-dragging to pick the drag mode (plain drag orbits).
@@ -56,6 +58,18 @@ const REPEATABLE_ACTIONS: ReadonlySet<BlenderAction> = new Set<BlenderAction>([
   "orbitDown",
 ]);
 
+// ? Still held with modifiers down, so walk's Shift (fast) and Alt (slow) don't stop the movement.
+const MODIFIER_TOLERANT_ACTIONS: ReadonlySet<BlenderAction> = new Set<BlenderAction>([
+  "moveForward",
+  "moveBack",
+  "moveLeft",
+  "moveRight",
+  "moveUp",
+  "moveDown",
+]);
+
+type Modifier = "Ctrl" | "Shift" | "Alt";
+
 const MODIFIER_CODES = new Set<string>([
   "ControlLeft",
   "ControlRight",
@@ -75,6 +89,9 @@ class KeyBindings {
   // ? Held action → `event.code` that pressed it, so its keyup releases it even if modifiers changed meanwhile.
   private readonly heldActions = new Map<BlenderAction, string>();
   private readonly abortController = new AbortController();
+
+  // ? Updated from every key event, read by features that react to a modifier held alone.
+  private readonly heldModifiers = new Set<Modifier>();
 
   // ? Set by `captureNextCombo`: the next combo pressed goes here instead of triggering an action.
   private onComboCaptured: ((combo: string) => void) | null = null;
@@ -128,6 +145,11 @@ class KeyBindings {
     return this.heldActions.has(action);
   }
 
+  /** True while `modifier` is held down. */
+  public isModifierHeld(modifier: Modifier): boolean {
+    return this.heldModifiers.has(modifier);
+  }
+
   /** Action bound to the modifiers held during a mouse event alone (`"Shift"`, `"Ctrl+Shift"`, ...). */
   public resolveModifierAction(event: MouseEvent): BlenderAction | undefined {
     return this.comboToAction.get(KeyBindings.resolveModifiers(event));
@@ -178,6 +200,8 @@ class KeyBindings {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    this.trackModifiers(event);
+
     if (this.onComboCaptured) {
       event.preventDefault();
       this.captureKeyDown(event);
@@ -186,9 +210,7 @@ class KeyBindings {
 
     if (isEditableTarget(event.target)) return;
 
-    const action: BlenderAction | undefined = this.comboToAction.get(
-      KeyBindings.resolveCombo(event),
-    );
+    const action: BlenderAction | undefined = this.resolveAction(event);
     if (!action) return;
 
     event.preventDefault();
@@ -200,6 +222,8 @@ class KeyBindings {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
+    this.trackModifiers(event);
+
     // ? Releasing modifiers with no other key pressed captures the modifiers alone.
     if (this.onComboCaptured && this.pendingModifierCombo) {
       this.finishCapture(this.pendingModifierCombo);
@@ -215,8 +239,36 @@ class KeyBindings {
 
   private onBlur = (): void => {
     this.heldActions.clear();
+    this.heldModifiers.clear();
     this.pendingModifierCombo = null;
   };
+
+  /** Action for the pressed combo, else the bare key's action if that one ignores modifiers. */
+  private resolveAction(event: KeyboardEvent): BlenderAction | undefined {
+    const { comboToAction } = this;
+    const action: BlenderAction | undefined = comboToAction.get(KeyBindings.resolveCombo(event));
+    if (action) return action;
+
+    const bareAction: BlenderAction | undefined = comboToAction.get(event.code);
+    if (!bareAction || !MODIFIER_TOLERANT_ACTIONS.has(bareAction)) return undefined;
+
+    return bareAction;
+  }
+
+  /** Mirrors the modifier flags of a key event into `heldModifiers`. */
+  private trackModifiers({ ctrlKey, shiftKey, altKey }: KeyboardEvent): void {
+    const { heldModifiers } = this;
+    const states: Array<[Modifier, boolean]> = [
+      ["Ctrl", ctrlKey],
+      ["Shift", shiftKey],
+      ["Alt", altKey],
+    ];
+
+    for (const [modifier, isHeld] of states) {
+      if (isHeld) heldModifiers.add(modifier);
+      else heldModifiers.delete(modifier);
+    }
+  }
 
   /** Captures the pressed combo, or holds a lone modifier back until release. */
   private captureKeyDown(event: KeyboardEvent): void {

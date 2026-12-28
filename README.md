@@ -18,7 +18,7 @@ The numpad and the view gizmo snap to the axis views, and Auto Perspective switc
 
 ### Walk mode
 
-`Shift` + `F`, then mouselook and `W` `A` `S` `D`. Left click keeps the new position, right click goes back.
+`Shift` + `F`, then mouselook and `W` `A` `S` `D`, `E` / `Q` to go up / down. Hold `Shift` to go faster, `Alt` to go slower. Walking switches to perspective. Left click keeps the new position, right click goes back.
 
 ![Walking through the scene with Shift+F, the mouse and WASD](https://raw.githubusercontent.com/LePhenix47/three-blender-controls/master/.github/assets/flywalk.webp)
 
@@ -64,7 +64,7 @@ The CSS styles the view gizmo and the cursor shown during drags. Without it, bot
 | `Numpad 1` / `Numpad 3` / `Numpad 7`, `Shift` for the opposite side | Front / right / top view |
 | `Numpad 4` / `Numpad 6` / `Numpad 8` / `Numpad 2` | Orbit left / right / up / down by 15° (`settings.snap.orbitStepDeg`) |
 | `Numpad 5` | Perspective / orthographic |
-| `Shift` + `F` | Walk mode: `W` `A` `S` `D`, `Numpad +` / `Numpad −` for speed, left click keeps, right click cancels |
+| `Shift` + `F` | Walk mode: `W` `A` `S` `D`, `E` / `Q` up / down, hold `Shift` / `Alt` for fast / slow, `Numpad +` / `Numpad −` for speed, left click keeps, right click cancels |
 | One-finger drag (touch) | Orbit |
 | Two-finger pinch / drag (touch) | Zoom / pan |
 
