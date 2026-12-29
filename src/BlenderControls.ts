@@ -22,7 +22,12 @@ import type {
   ViewGizmoHandle,
   VirtualCursorHandle,
 } from "./types";
-import { AXIS_ALIGNED_THRESHOLD, matchUpToView } from "./utils";
+import {
+  AXIS_ALIGNED_THRESHOLD,
+  isOrthographicCamera,
+  isPerspectiveCamera,
+  matchUpToView,
+} from "./utils";
 
 /** Everything the features read while running. Change any value live, e.g. `controls.settings.walk.speed = 8`. */
 export type BlenderControlsSettings = {
@@ -393,12 +398,7 @@ class BlenderControls extends OrbitControls {
   ): ProjectionSwitcher | null {
     if (!manageProjection) return null;
 
-    if (
-      !(camera instanceof THREE.PerspectiveCamera) &&
-      !(camera instanceof THREE.OrthographicCamera)
-    ) {
-      return null;
-    }
+    if (!isPerspectiveCamera(camera) && !isOrthographicCamera(camera)) return null;
 
     return new ProjectionSwitcher(camera, cameras);
   }

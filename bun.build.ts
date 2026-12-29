@@ -1,5 +1,10 @@
 // ? Bundles the JS. Types come from `tsc -p tsconfig.build.json`, see the "build" script.
 
+import { rm } from "node:fs/promises";
+
+// ? Chunk names change with their content, an old build's chunks would stay in dist and get published.
+await rm("dist", { recursive: true, force: true });
+
 const result = await Bun.build({
   // ? Vanilla entry and React Three Fiber entry (`three-blender-controls/r3f`).
   entrypoints: ["src/index.ts", "src/r3f/index.ts"],

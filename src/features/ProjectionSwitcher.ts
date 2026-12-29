@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isOrthographicCamera, isPerspectiveCamera } from "../utils";
 
 type ProjectionCamera = THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
@@ -35,7 +36,7 @@ class ProjectionSwitcher {
   ) {
     const { near, far } = camera;
 
-    if (camera instanceof THREE.PerspectiveCamera) {
+    if (isPerspectiveCamera(camera)) {
       this.perspective = camera;
       this.orthographic =
         orthographicCamera ?? new THREE.OrthographicCamera(-1, 1, 1, -1, near, far);
@@ -69,7 +70,7 @@ class ProjectionSwitcher {
     // ? Carries an upside-down orbit over, the next `lookAt` would level the view otherwise.
     next.up.copy(current.up);
 
-    if (next instanceof THREE.OrthographicCamera) this.fitOrthographic(distance);
+    if (isOrthographicCamera(next)) this.fitOrthographic(distance);
     next.updateProjectionMatrix();
 
     return next;

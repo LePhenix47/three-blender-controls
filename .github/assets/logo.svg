@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>three-blender-controls</title>
+
+  <rect width="512" height="512" fill="#1b1d21" />
+
+  <!-- Sphere outline -->
+  <circle cx="262" cy="256" r="222" fill="none" stroke="#e8851a" stroke-width="18" />
+
+  <!-- Camera's field of view, from the lens toward the gizmo -->
+  <g stroke="#ffffff" stroke-width="5" stroke-dasharray="12 10">
+    <line x1="168" y1="150" x2="326" y2="207" />
+    <line x1="138" y1="190" x2="218" y2="326" />
+  </g>
+
+  <!-- Axis gizmo: Y up, X down-right, Z down-left -->
+  <g stroke-width="14" stroke-linecap="round">
+    <line x1="254" y1="252" x2="254" y2="128" stroke="#7ec211" />
+    <line x1="254" y1="252" x2="374" y2="318" stroke="#ff3653" />
+    <line x1="254" y1="252" x2="140" y2="318" stroke="#2c8fff" />
+  </g>
+
+  <!-- Meridian: the half of a diagonal ellipse facing the viewer -->
+  <path transform="rotate(-45 262 256)" d="M 484 256 A 222 92 0 0 1 40 256" fill="none" stroke="#e8851a"
+    stroke-width="18" />
+
+  <circle cx="254" cy="128" r="18" fill="#7ec211" />
+  <circle cx="374" cy="318" r="18" fill="#ff3653" />
+  <circle cx="140" cy="318" r="18" fill="#2c8fff" />
+  <circle cx="255" cy="255" r="18" fill="#ffffff" />
+
+  <!-- Camera, aimed at the gizmo -->
+  <g transform="translate(88 118) rotate(39)" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" fill="#e8851a">
+    <rect x="-44" y="-22" width="62" height="48" rx="10" />
+    <path d="M 18 -6 L 50 -26 L 50 26 L 18 6 Z" />
+  </g>
+</svg>

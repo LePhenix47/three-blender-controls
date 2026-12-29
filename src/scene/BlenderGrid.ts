@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isOrthographicCamera, isPerspectiveCamera } from "../utils";
 
 import type { SideViewAxis } from "../types";
 import { fragmentBody, fragmentHeader, vertexBody, vertexHeader } from "./shaders/blender-grid";
@@ -206,7 +207,7 @@ class BlenderGrid extends THREE.Group {
   public update(camera: THREE.Camera, orbitDistance: number, viewportWidth: number): void {
     const { levelRatio } = BlenderGrid.CONFIG;
     const { cameraPosition, viewDirection, viewCenter, sharedUniforms } = this;
-    const isOrtho: boolean = camera instanceof THREE.OrthographicCamera;
+    const isOrtho: boolean = isOrthographicCamera(camera);
     // ? Side and top/bottom views start at the camera level, other views add a finer sub-level.
     const isAxisView: boolean = isOrtho && this.sideViewAxis !== null;
 
@@ -216,7 +217,7 @@ class BlenderGrid extends THREE.Group {
     this.planeNormal.set(0, 1, 0).transformDirection(this.matrixWorld);
 
     sharedUniforms.uIsOrtho.value = isOrtho;
-    if (camera instanceof THREE.PerspectiveCamera) sharedUniforms.uFar.value = camera.far;
+    if (isPerspectiveCamera(camera)) sharedUniforms.uFar.value = camera.far;
 
     const viewDistance: number = this.getViewDistance(camera, orbitDistance, viewportWidth);
     const cameraLevel: number = BlenderGrid.getCameraLevel(viewDistance);
@@ -282,7 +283,7 @@ class BlenderGrid extends THREE.Group {
   ): number {
     const { cameraPosition, viewDirection, planeNormal, planeOrigin } = this;
 
-    if (camera instanceof THREE.OrthographicCamera) {
+    if (isOrthographicCamera(camera)) {
       if (this.sideViewAxis === null) return orbitDistance;
 
       const { left, right, zoom } = camera;

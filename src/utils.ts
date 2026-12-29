@@ -3,6 +3,22 @@ import * as THREE from "three";
 /** Blender's `AXIS_DEPTH_BIAS`: past this, a direction counts as pointing straight down an axis. */
 export const AXIS_ALIGNED_THRESHOLD = 0.99;
 
+/*
+  ? Camera type checks through three's own flags, not `instanceof`: an app can load a second copy
+  ? of three (a linked or monorepo package resolving its own), whose cameras fail `instanceof`
+  ? against this lib's three. three checks these flags internally for the same reason.
+*/
+
+/** True for a `PerspectiveCamera` from any copy of three. */
+export function isPerspectiveCamera(camera: THREE.Camera): camera is THREE.PerspectiveCamera {
+  return "isPerspectiveCamera" in camera && camera.isPerspectiveCamera === true;
+}
+
+/** True for an `OrthographicCamera` from any copy of three. */
+export function isOrthographicCamera(camera: THREE.Camera): camera is THREE.OrthographicCamera {
+  return "isOrthographicCamera" in camera && camera.isOrthographicCamera === true;
+}
+
 // ? |forward · worldUp| past this, the view is too close to straight up/down for `worldUp` to set its roll.
 const NEAR_POLE_DOT = 0.999;
 
