@@ -3,7 +3,6 @@ import * as THREE from "three";
 import type CursorSwitch from "../cursor/CursorSwitch";
 import type KeyBindings from "../KeyBindings";
 import type { BlenderAction } from "../KeyBindings";
-import { wrapValue } from "../utils";
 import PointerLockFeature from "./PointerLockFeature";
 
 type MiddleDragMode = "rotate" | "pan" | "zoom" | "dolly";
@@ -120,11 +119,9 @@ class MiddleDragNavigator extends PointerLockFeature {
     if (!this.dragMode) return;
 
     const { width, height } = this.canvasRect;
-    this.cursorPosition.x = wrapValue(this.cursorPosition.x + movementX, width);
-    this.cursorPosition.y = wrapValue(
-      this.cursorPosition.y + movementY,
-      height,
-    );
+    // ? Euclidean modulo wraps into [0, size) for negatives too, where `%` would return them negative.
+    this.cursorPosition.x = THREE.MathUtils.euclideanModulo(this.cursorPosition.x + movementX, width);
+    this.cursorPosition.y = THREE.MathUtils.euclideanModulo(this.cursorPosition.y + movementY, height);
     this.cursorSwitch.setPosition(this.cursorClientX, this.cursorClientY);
 
     this.dispatchDrag(this.dragMode, movementX, movementY);

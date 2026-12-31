@@ -57,11 +57,6 @@ export function shortestAngleDelta(from: number, to: number): number {
   return delta;
 }
 
-/** Wraps `value` into `[0, max)`, looping back around instead of clamping. */
-export function wrapValue(value: number, max: number): number {
-  return ((value % max) + max) % max;
-}
-
 /**
  * Builds an element from the lib's own markup, e.g. `htmlToElement<HTMLDivElement>(`<div class="a"></div>`)`.
  * Only for fixed markup written in the lib: never pass user text, set it as a property afterwards.
